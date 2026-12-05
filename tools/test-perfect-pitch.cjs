@@ -165,7 +165,9 @@ assert.equal(read('state.attempts'),previousAttempts,'browsing octaves is not a 
 click(`#noteGrid [data-note="${mediumNote.note}"]`);
 assert.ok(d.querySelector('#feedback').classList.contains('bad'),'right note in wrong octave fails');
 click(`[data-oct="${mediumNote.octave}"]`);
-assert.equal(d.querySelector(`#noteGrid [data-note="${mediumNote.note}"]`).textContent,mediumNote.note+mediumNote.octave,'keyboard labels follow octave');
+assert.equal(d.querySelector(`#noteGrid [data-note="${mediumNote.note}"]`).textContent,mediumNote.note,'key labels show letters without octave numbers');
+assert.doesNotMatch(d.querySelector('#noteGrid').textContent,/\d/,'no numbers on the piano keys');
+assert.equal(d.querySelector(`#noteGrid [data-note="${mediumNote.note}"]`).getAttribute('aria-label'),`Guess ${mediumNote.note}${mediumNote.octave}`,'accessible label still identifies exact pitch');
 click(`#noteGrid [data-note="${mediumNote.note}"]`);
 assert.match(d.querySelector('#feedback').textContent,/Correct/,'note and octave together succeed');
 click('#scaleSeg [data-value="complex"]');
@@ -295,7 +297,7 @@ assert.ok(!source.includes('checkGuess();\n        if'),'no duplicate keyboard s
 console.log('PASS: 200 single-hand rounds; both-hand completion and answer retention; real VexFlow SVG and R.H./L.H. finger annotations; four score widths; wrong/incomplete answers; third-miss solutions in all modes; correct hand/finger/key illustration; solution dismissal; timer cancellation; pitch keyboard scoring; hard-mode octave answers; missing-library fallback.');
 console.log('Limit: jsdom checks DOM and SVG output. Browser layout, touch behavior and audible audio are not verified.');
 console.log('PASS: score tap and keyboard playback for both hands, correct oscillator frequencies/octaves, live 432/440 tuning, visual feedback, and no answer side effects.');
-console.log('PASS: exactly three guess octaves (3/4/5), bounded target generation at each difficulty, octave-specific keyboard labels, and wrong-octave rejection.');
+console.log('PASS: exactly three guess octaves (3/4/5), bounded target generation at each difficulty, letter-only key labels, and wrong-octave rejection.');
 console.log('PASS: optional fingering, stored preference, automatic answers in either input order, automatic hand progression, notes-only solutions and correction of wrong fingers without resubmitting correct notes.');
 console.log('PASS: tapped white/black keys play their own pitches in both octaves, respect tuning, and remain audible on revealed solutions without changing answers.');
 console.log('PASS: black keys always drawn, disabled only for natural notes; chromatic guessing; stable hard-mode octave and solved highlights; repeated/modifier shortcuts ignored; active tab preserves round.');

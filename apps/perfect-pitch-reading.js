@@ -65,7 +65,7 @@ function buildReadChoices() {
   ['C','D','E','F','G','A','B'].forEach(note => {
     const button = document.createElement('button');
     button.className = 'piano-key'; button.dataset.note = note + octave;
-    button.textContent = note === 'C' ? 'C' + octave : '';
+    button.textContent = note === 'C' ? 'C' : '';
     button.setAttribute('aria-label', note + octave);
     button.onclick = () => pressReadingKey(note, octave);
     keys.appendChild(button);

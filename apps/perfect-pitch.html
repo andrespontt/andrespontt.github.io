@@ -232,7 +232,7 @@
       els.noteGrid.setAttribute('aria-label',`Guess a note in octave ${octave}`);
       document.querySelectorAll('.note-btn').forEach(b=>{
         const unused = settings.scale==='normal' && b.dataset.note.includes('#');
-        b.textContent = unused ? '' : b.dataset.note + octave;
+        b.textContent = unused ? '' : b.dataset.note;
         b.disabled = unused || pitchSolved;
         b.classList.toggle('unused',unused);
         b.classList.toggle('active',b.dataset.note===state.selectedNote);
