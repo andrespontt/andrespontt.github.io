@@ -134,7 +134,7 @@
     let osc = null, osc2 = null, gain = null;
     let current = { note: 'A', octave: 4, freq: 440 };
     let settings = { difficulty: 'easy', scale: 'normal', tuning: 440, volume: 100 };
-    const PEAK_GAIN = 1.0; // max safe headroom for a single sine tone before digital clipping
+    const PEAK_GAIN = 0.75; // Headroom for the fundamental plus its 0.28 harmonic.
     let state = { score:0, streak:0, best:0, attempts:0, selectedNote:null, selectedOctave:null };
 
     function ensureCtx(){ if(!ctx) ctx = new (window.AudioContext||window.webkitAudioContext)(); if(ctx.state==='suspended') ctx.resume(); }
@@ -202,10 +202,8 @@
     };
 
     function buildNoteGrid(){
-      const pool = (settings.scale === 'normal') ? NORMAL_NOTES : CHROMATIC_NOTES;
       els.noteGrid.innerHTML = '';
-      els.noteGrid.style.gridTemplateColumns = `repeat(${pool.length}, minmax(0,1fr))`;
-      pool.forEach(n=>{
+      CHROMATIC_NOTES.forEach(n=>{
         const btn = document.createElement('button');
         btn.className = 'note-btn pressable';
         if(n.includes('#')){
@@ -220,15 +218,31 @@
       updatePitchKeyboard();
     }
 
-    function selectNote(n){ state.selectedNote = n; document.querySelectorAll('.note-btn').forEach(b=>b.classList.toggle('active', b.dataset.note===n)); if(settings.difficulty==='hard'){ els.submit.classList.remove('hidden'); } else { checkGuess(); } }
+    function selectNote(n){
+      const pool = settings.scale==='normal' ? NORMAL_NOTES : CHROMATIC_NOTES;
+      if(activeMode !== 'pitch' || pitchSolved || !pool.includes(n)) return;
+      state.selectedNote = n;
+      updatePitchKeyboard();
+      if(settings.difficulty==='hard') els.submit.classList.remove('hidden');
+      else checkGuess();
+    }
     function updatePitchKeyboard(){
       const octave = state.selectedOctave ?? 4;
       document.getElementById('pitchKeyboardRange').textContent = `C${octave}–B${octave}`;
       els.noteGrid.setAttribute('aria-label',`Guess a note in octave ${octave}`);
-      document.querySelectorAll('.note-btn').forEach(b=>{ b.textContent = b.dataset.note + octave; b.setAttribute('aria-label',`Guess ${b.dataset.note}${octave}`); });
-      document.querySelectorAll('.octave-btn').forEach(b=>{ const selected = Number(b.dataset.oct)===state.selectedOctave; b.classList.toggle('active',selected); b.setAttribute('aria-pressed',String(selected)); });
+      document.querySelectorAll('.note-btn').forEach(b=>{
+        const unused = settings.scale==='normal' && b.dataset.note.includes('#');
+        b.textContent = unused ? '' : b.dataset.note + octave;
+        b.disabled = unused || pitchSolved;
+        b.classList.toggle('unused',unused);
+        b.classList.toggle('active',b.dataset.note===state.selectedNote);
+        b.setAttribute('aria-pressed',String(b.dataset.note===state.selectedNote));
+        b.setAttribute('aria-label',unused ? `${b.dataset.note}${octave}, unavailable in natural-note practice` : `Guess ${b.dataset.note}${octave}`);
+      });
+      document.querySelectorAll('.octave-btn').forEach(b=>{ const selected = Number(b.dataset.oct)===state.selectedOctave; b.disabled = pitchSolved; b.classList.toggle('active',selected); b.setAttribute('aria-pressed',String(selected)); });
+      els.submit.disabled = pitchSolved;
     }
-    function selectOctave(o){ if(pitchSolved || !PITCH_OCTAVES.includes(Number(o))) return; state.selectedOctave = Number(o); updatePitchKeyboard(); }
+    function selectOctave(o){ if(activeMode !== 'pitch' || pitchSolved || !PITCH_OCTAVES.includes(Number(o))) return; state.selectedOctave = Number(o); updatePitchKeyboard(); }
 
     // ===== Segmented controls =====
     function setSegmentedValue(container, value){
@@ -255,6 +269,7 @@
     function updateHud(){ els.score.textContent = state.score; els.streak.textContent = state.streak; els.best.textContent = state.best; els.attempts.textContent = state.attempts; }
 
     function pickNote(){
+      stopTone();
       clearTimeout(pitchTimer); pitchSolved = false; pitchMisses = 0;
       const pool = (settings.scale === 'normal') ? NORMAL_NOTES : CHROMATIC_NOTES;
       const note = pickRandom(pool);
@@ -262,7 +277,7 @@
       const octave = pickRandom(settings.difficulty==='easy' ? octavesEasy : PITCH_OCTAVES);
       const freq = freqFor(note, octave, settings.tuning);
       current = { note, octave, freq };
-      state.selectedNote = null; state.selectedOctave = settings.difficulty==='hard' ? null : 4;
+      state.selectedNote = null; state.selectedOctave = 4;
       document.querySelectorAll('.note-btn,.octave-btn').forEach(b=>b.classList.remove('active','answer'));
       updatePitchKeyboard();
       els.submit.classList.add('hidden');
@@ -292,7 +307,7 @@
         els.feedback.textContent = `Try again. ${3-pitchMisses} ${3-pitchMisses===1?'try':'tries'} before we show you.`;
         els.feedback.className = 'feedback bad';
         if(pitchMisses>=3){
-          state.selectedOctave = current.octave; updatePitchKeyboard();
+          state.selectedOctave = current.octave; state.selectedNote = current.note;
           pitchSolved = true;
           els.feedback.textContent = `The note is ${current.note}${current.octave}. Listen again, then try the next note.`;
           els.feedback.className = 'feedback solution';
@@ -300,6 +315,7 @@
           document.querySelectorAll('.octave-btn').forEach(b=>b.classList.toggle('answer',Number(b.dataset.oct)===current.octave));
         }
       }
+      updatePitchKeyboard();
       updateHud();
     }
 
@@ -354,6 +370,7 @@
 
     // Keyboard controls
     document.addEventListener('keydown', (e)=>{
+      if(e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
       if (['INPUT','SELECT','TEXTAREA'].includes(e.target.tagName) || els.sheet.classList.contains('show')) return;
       if (e.target.tagName === 'BUTTON' && [' ','Enter'].includes(e.key)) return;
       if (activeMode !== 'pitch') return;

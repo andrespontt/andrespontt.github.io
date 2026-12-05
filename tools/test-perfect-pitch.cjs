@@ -46,7 +46,17 @@ function solveSingle() {
   click(`#readingKeys [data-note="${item.note}${item.octave}"]`);
   click(`#fingers button:nth-child(${item.finger})`);
 }
-assert.equal(d.querySelectorAll('#noteGrid button').length,7,'ear game boots');
+assert.equal(d.querySelectorAll('#noteGrid button').length,12,'full piano octave drawn');
+assert.equal(d.querySelectorAll('#noteGrid .accidental').length,5,'black keys drawn in natural mode');
+assert.equal(d.querySelectorAll('#noteGrid button:disabled').length,5,'only unused black keys disabled');
+click('#noteGrid [data-note="C#"]');
+assert.equal(read('state.attempts'),0,'disabled black keys cannot submit guesses');
+const firstRound=JSON.stringify(read('current'));
+mode('pitch');assert.equal(JSON.stringify(read('current')),firstRound,'active mode tab does not reset the round');
+for(const options of [{repeat:true},{ctrlKey:true},{metaKey:true},{altKey:true}]) {
+  d.dispatchEvent(new w.KeyboardEvent('keydown',{key:read('current.note'),bubbles:true,...options}));
+}
+assert.equal(read('state.attempts'),0,'held keys and application shortcuts cannot count as guesses');
 mode('reading');
 assert.equal(d.querySelector('.intro').hidden,true,'reading removes the tall introductory header');
 assert.ok(d.querySelector('.screen').classList.contains('reading-mode'),'reading uses compact layout');
@@ -129,9 +139,13 @@ assert.equal(d.querySelector('#attempts').textContent,'2','note shortcuts work a
 advance();
 click('#difficultySeg [data-value="hard"]');
 const current=read('current');
-click(`#noteGrid [data-note="${current.note}"]`);click('#submit');
-assert.match(d.querySelector('#feedback').textContent,/octave/);
-click(`[data-oct="${current.octave}"]`);click('#submit');assert.match(d.querySelector('#feedback').textContent,/Correct/);
+assert.equal(read('state.selectedOctave'),4,'hard mode starts with the octave actually displayed');
+assert.equal(d.querySelector('.octave-btn.active').dataset.oct,'4');
+click(`[data-oct="${current.octave}"]`);
+click(`#noteGrid [data-note="${current.note}"]`);click('#submit');assert.match(d.querySelector('#feedback').textContent,/Correct/);
+const solvedChoice=read('state.selectedNote');
+click(`#noteGrid [data-note="${solvedChoice==='A'?'B':'A'}"]`);
+assert.equal(read('state.selectedNote'),solvedChoice,'solved highlight cannot be changed');
 assert.deepEqual([...d.querySelectorAll('.octave-btn')].map(b=>Number(b.dataset.oct)),[3,4,5],'exactly three guess octaves');
 evaluate('globalThis.savedRandom = Math.random');
 for(const level of ['easy','medium','hard']) {
@@ -154,6 +168,20 @@ click(`[data-oct="${mediumNote.octave}"]`);
 assert.equal(d.querySelector(`#noteGrid [data-note="${mediumNote.note}"]`).textContent,mediumNote.note+mediumNote.octave,'keyboard labels follow octave');
 click(`#noteGrid [data-note="${mediumNote.note}"]`);
 assert.match(d.querySelector('#feedback').textContent,/Correct/,'note and octave together succeed');
+click('#scaleSeg [data-value="complex"]');
+assert.equal(d.querySelectorAll('#noteGrid .accidental:disabled').length,0,'chromatic mode enables black keys');
+evaluate('Math.random = () => .09; pickNote(); Math.random = globalThis.savedRandom');
+const sharpTarget=read('current');
+assert.equal(sharpTarget.note,'C#');
+click(`[data-oct="${sharpTarget.octave}"]`);click('#noteGrid [data-note="C#"]');
+assert.match(d.querySelector('#feedback').textContent,/Correct/,'black key can be guessed in chromatic mode');
+click('#scaleSeg [data-value="normal"]');
+assert.equal(d.querySelectorAll('#noteGrid .accidental').length,5,'black key shapes remain after changing scale');
+assert.equal(d.querySelectorAll('#noteGrid .accidental:disabled').length,5);
+const beforeDisabledGuess=read('state.attempts');
+click('#noteGrid [data-note="C#"]');
+evaluate("selectNote('C#')");
+assert.equal(read('state.attempts'),beforeDisabledGuess,'disabled notes rejected by UI and guess handler');
 click('#difficultySeg [data-value="hard"]');
 mode('reading');
 assert.equal(timers.size,0,'pitch timer cannot interrupt reading');
@@ -243,6 +271,8 @@ for(let miss=1;miss<=3;miss++) {
   click('[data-oct="3"]');click('#submit');
   assert.equal(d.querySelectorAll('.note-btn.answer').length,miss===3?1:0);
 }
+assert.equal(d.querySelectorAll('.note-btn.active').length,1,'solution highlights only the correct note');
+assert.equal(d.querySelector('.note-btn.active').dataset.note,read('current.note'));
 assert.match(d.querySelector('#feedback').textContent,/The note is/);
 assert.equal(timers.size,0,'pitch solution does not auto-dismiss');
 click('#next');assert.equal(d.querySelectorAll('.note-btn.answer').length,0);
@@ -258,7 +288,7 @@ for (const width of [240,288,343,440]) {
 const vf=w.Vex;w.Vex=undefined;click('#newReading');
 assert.equal(d.querySelector('#checkReading').disabled,true,'missing CDN blocks invisible questions');
 assert.match(d.querySelector('#scoreSvg').textContent,/Could not load/);
-mode('pitch');assert.equal(d.querySelector('#noteGrid').children.length,7,'pitch survives missing CDN');
+mode('pitch');assert.equal(d.querySelector('#noteGrid').children.length,12,'pitch survives missing CDN');
 w.Vex=vf;
 assert.equal(runtimeErrors.length,0,'no uncaught app errors');
 assert.ok(!source.includes('checkGuess();\n        if'),'no duplicate keyboard scoring');
@@ -268,6 +298,7 @@ console.log('PASS: score tap and keyboard playback for both hands, correct oscil
 console.log('PASS: exactly three guess octaves (3/4/5), bounded target generation at each difficulty, octave-specific keyboard labels, and wrong-octave rejection.');
 console.log('PASS: optional fingering, stored preference, automatic answers in either input order, automatic hand progression, notes-only solutions and correction of wrong fingers without resubmitting correct notes.');
 console.log('PASS: tapped white/black keys play their own pitches in both octaves, respect tuning, and remain audible on revealed solutions without changing answers.');
+console.log('PASS: black keys always drawn, disabled only for natural notes; chromatic guessing; stable hard-mode octave and solved highlights; repeated/modifier shortcuts ignored; active tab preserves round.');
 if(process.argv.includes('--preview')) {
   const styles=fs.readFileSync(path.resolve(__dirname,'../apps/perfect-pitch.css'),'utf8');
   const handStyles=styles.slice(styles.indexOf('.hand-fill'),styles.indexOf('.finger-grid')).replace(/var\(--green\)/g,'#2c6350').replace(/var\(--sans\)/g,'Arial');

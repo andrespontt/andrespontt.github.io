@@ -46,6 +46,8 @@ button:focus-visible,a:focus-visible { outline:3px solid #a27635; outline-offset
 .note-btn.active,.piano-key.selected { background:linear-gradient(#bdd3a9,#9bb886);border-bottom-color:#71925e; }
 .note-btn.answer,.piano-key.solution-key { background:#b1c798; box-shadow:inset 0 0 0 2px #5b8248; }
 .note-btn.accidental.active,.note-btn.accidental.answer,.piano-key.black.selected { background:#5b8248; }
+.note-btn:disabled { opacity:1;cursor:default; }
+.note-btn.unused { border-bottom-color:#121b17; }
 .feedback { text-align:center; min-height:19px; font-size:12px; line-height:1.5; color:var(--muted); }
 .feedback.good { color:#326345; }.feedback.bad { color:var(--red); }.feedback.solution { color:var(--ink);background:var(--tint);padding:10px;border-radius:9px; }
 .actions,.reading-actions { display:flex;gap:10px; }

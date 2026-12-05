@@ -236,6 +236,7 @@ function checkReading() {
 }
 
 document.querySelectorAll('.mode-switch button').forEach(button => button.addEventListener('click', () => {
+  if(activeMode === button.dataset.mode) return;
   clearTimeout(pitchTimer); clearTimeout(readingTimer); stopTone();
   activeMode = button.dataset.mode;
   document.querySelector('.screen').classList.toggle('reading-mode',activeMode !== 'pitch');
