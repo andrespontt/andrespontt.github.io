@@ -52,11 +52,6 @@ button:focus-visible,a:focus-visible { outline:3px solid #a27635; outline-offset
 .subtitle-stats { display:flex;justify-content:center;gap:24px;margin:22px 0 0;color:var(--muted);font-size:10px; }
 .subtitle-stats strong { color:var(--ink);font-size:14px;display:block; margin-bottom:4px;font-weight:500; }
 .hint { text-align:center; font-size:10px; color:var(--muted);line-height:1.5; }
-.octave-row { display:flex;justify-content:center;gap:6px;align-items:center;margin-bottom:12px; }
-.octave-label { font-size:11px;color:var(--muted);margin-right:3px; }
-.octave-btn { flex:1;border:1px solid var(--line);background:none;border-radius:8px;min-height:42px;font-size:10px; }
-.octave-btn strong { font-size:13px;margin-left:5px; }
-.octave-btn.active,.octave-btn.answer { background:var(--green);color:white;border-color:var(--green); }
 .reading-top { display:flex;justify-content:space-between;gap:8px;align-items:center;font-size:10px;color:var(--muted); }
 #handLabel { color:var(--green);font-weight:600; }
 .segmented { display:flex;gap:4px;padding:4px;background:#c3c8b6;border-radius:10px; }

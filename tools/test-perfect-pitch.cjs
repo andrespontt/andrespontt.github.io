@@ -138,43 +138,40 @@ assert.equal(d.querySelector('#attempts').textContent,'2','note shortcuts work a
 advance();
 click('#difficultySeg [data-value="hard"]');
 const current=read('current');
-assert.equal(read('state.selectedOctave'),4,'hard mode starts with the octave actually displayed');
-assert.equal(d.querySelector('.octave-btn.active').dataset.oct,'4');
-click(`[data-oct="${current.octave}"]`);
-click(`#noteGrid [data-note="${current.note}"]`);click('#submit');assert.match(d.querySelector('#feedback').textContent,/Correct/);
+assert.equal(d.querySelector('#octaveRow'),null,'no octave selector');
+assert.equal(d.querySelector('#submit'),null,'no manual submit button');
+click(`#noteGrid [data-note="${current.note}"]`);assert.match(d.querySelector('#feedback').textContent,/Correct/,'hard checks the note immediately too');
 const solvedChoice=read('state.selectedNote');
 click(`#noteGrid [data-note="${solvedChoice==='A'?'B':'A'}"]`);
 assert.equal(read('state.selectedNote'),solvedChoice,'solved highlight cannot be changed');
-assert.deepEqual([...d.querySelectorAll('.octave-btn')].map(b=>Number(b.dataset.oct)),[3,4,5],'exactly three guess octaves');
 evaluate('globalThis.savedRandom = Math.random');
 for(const level of ['easy','medium','hard']) {
   click(`#difficultySeg [data-value="${level}"]`);
   for(const random of [.01,.45,.99]) {
-    evaluate(`Math.random = () => ${random}; pickNote()`);
-    assert.ok([3,4,5].includes(read('current.octave')),'generated note always fits guess range');
-    if(level==='easy')assert.equal(read('current.octave'),4);
+    evaluate(`globalThis.pitchRandomValues = [.2,${random}]; Math.random = () => globalThis.pitchRandomValues.shift() ?? .5; pickNote()`);
+    assert.equal(read('current.octave'),random===.01?3:random===.45?4:5,'every difficulty spans all three octaves');
+    assert.equal(read('current.note'),'D','same note name exercised in each octave');
+    click('#noteGrid [data-note="D"]');
+    assert.match(d.querySelector('#feedback').textContent,/Correct/,'same note-name key answers every octave');
   }
 }
 evaluate('Math.random = globalThis.savedRandom');
 click('#difficultySeg [data-value="medium"]');
 const mediumNote=read('current');
-const previousAttempts=read('state.attempts');
-click(`[data-oct="${mediumNote.octave===3?4:3}"]`);
-assert.equal(read('state.attempts'),previousAttempts,'browsing octaves is not a guess');
-click(`#noteGrid [data-note="${mediumNote.note}"]`);
-assert.ok(d.querySelector('#feedback').classList.contains('bad'),'right note in wrong octave fails');
-click(`[data-oct="${mediumNote.octave}"]`);
+const wrongMediumNote=mediumNote.note==='A'?'B':'A';
+click(`#noteGrid [data-note="${wrongMediumNote}"]`);
+assert.ok(d.querySelector('#feedback').classList.contains('bad'),'wrong note name fails');
 assert.equal(d.querySelector(`#noteGrid [data-note="${mediumNote.note}"]`).textContent,mediumNote.note,'key labels show letters without octave numbers');
 assert.doesNotMatch(d.querySelector('#noteGrid').textContent,/\d/,'no numbers on the piano keys');
-assert.equal(d.querySelector(`#noteGrid [data-note="${mediumNote.note}"]`).getAttribute('aria-label'),`Guess ${mediumNote.note}${mediumNote.octave}`,'accessible label still identifies exact pitch');
+assert.equal(d.querySelector(`#noteGrid [data-note="${mediumNote.note}"]`).getAttribute('aria-label'),`Guess ${mediumNote.note}`,'accessible label asks only for note name');
 click(`#noteGrid [data-note="${mediumNote.note}"]`);
-assert.match(d.querySelector('#feedback').textContent,/Correct/,'note and octave together succeed');
+assert.match(d.querySelector('#feedback').textContent,/Correct/,'note name succeeds without octave input');
 click('#scaleSeg [data-value="complex"]');
 assert.equal(d.querySelectorAll('#noteGrid .accidental:disabled').length,0,'chromatic mode enables black keys');
 evaluate('Math.random = () => .09; pickNote(); Math.random = globalThis.savedRandom');
 const sharpTarget=read('current');
 assert.equal(sharpTarget.note,'C#');
-click(`[data-oct="${sharpTarget.octave}"]`);click('#noteGrid [data-note="C#"]');
+click('#noteGrid [data-note="C#"]');
 assert.match(d.querySelector('#feedback').textContent,/Correct/,'black key can be guessed in chromatic mode');
 click('#scaleSeg [data-value="normal"]');
 assert.equal(d.querySelectorAll('#noteGrid .accidental').length,5,'black key shapes remain after changing scale');
@@ -269,7 +266,6 @@ mode('pitch');
 const wrongNote=read('current.note')==='A'?'B':'A';
 for(let miss=1;miss<=3;miss++) {
   click(`#noteGrid [data-note="${wrongNote}"]`);
-  click('[data-oct="3"]');click('#submit');
   assert.equal(d.querySelectorAll('.note-btn.answer').length,miss===3?1:0);
 }
 assert.equal(d.querySelectorAll('.note-btn.active').length,1,'solution highlights only the correct note');
@@ -293,13 +289,13 @@ mode('pitch');assert.equal(d.querySelector('#noteGrid').children.length,12,'pitc
 w.Vex=vf;
 assert.equal(runtimeErrors.length,0,'no uncaught app errors');
 assert.ok(!source.includes('checkGuess();\n        if'),'no duplicate keyboard scoring');
-console.log('PASS: 200 single-hand rounds; both-hand completion and answer retention; real VexFlow SVG and R.H./L.H. finger annotations; four score widths; wrong/incomplete answers; third-miss solutions in all modes; correct hand/finger/key illustration; solution dismissal; timer cancellation; pitch keyboard scoring; hard-mode octave answers; missing-library fallback.');
+console.log('PASS: 200 single-hand rounds; both-hand completion and answer retention; real VexFlow SVG and R.H./L.H. finger annotations; four score widths; wrong/incomplete answers; third-miss solutions in all modes; correct hand/finger/key illustration; solution dismissal; timer cancellation; pitch keyboard scoring; missing-library fallback.');
 console.log('Limit: jsdom checks DOM and SVG output. Browser layout, touch behavior and audible audio are not verified.');
 console.log('PASS: score tap and keyboard playback for both hands, correct oscillator frequencies/octaves, live 432/440 tuning, visual feedback, and no answer side effects.');
-console.log('PASS: exactly three guess octaves (3/4/5), bounded target generation at each difficulty, letter-only key labels, and wrong-octave rejection.');
+console.log('PASS: three generated octaves (3/4/5) at every difficulty; the same note-name key answers all three; no octave selector or submit button; letter-only labels.');
 console.log('PASS: optional fingering, stored preference, automatic answers in either input order, automatic hand progression, notes-only solutions and correction of wrong fingers without resubmitting correct notes.');
 console.log('PASS: tapped white/black keys play their own pitches in both octaves, respect tuning, and remain audible on revealed solutions without changing answers.');
-console.log('PASS: black keys always drawn, disabled only for natural notes; chromatic guessing; stable hard-mode octave and solved highlights; repeated/modifier shortcuts ignored; active tab preserves round.');
+console.log('PASS: black keys always drawn, disabled only for natural notes; chromatic guessing; stable solved highlights; repeated/modifier shortcuts ignored; active tab preserves round.');
 if(process.argv.includes('--preview')) {
   const styles=fs.readFileSync(path.resolve(__dirname,'../apps/perfect-pitch.css'),'utf8');
   const handStyles=styles.slice(styles.indexOf('.hand-fill'),styles.indexOf('.finger-grid')).replace(/var\(--green\)/g,'#2c6350').replace(/var\(--sans\)/g,'Arial');

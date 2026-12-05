@@ -32,22 +32,16 @@
       <div class="practice-heading"><span id="pitchLevel" class="lesson-tag">Easy · natural notes</span></div>
       <div class="listening-stage"><div class="sound-orbit"><button id="play" class="pressable" aria-label="Play the mystery note" title="Play note (Space)"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 13v6M11 8v16M16 4v24M21 9v14M26 13v6"/></svg></button></div><p>Tap to listen</p></div>
       <div>
-        <div class="keyboard-header"><span class="section-label">Choose note</span><small id="pitchKeyboardRange">C4–B4</small></div>
-        <div id="octaveRow" class="octave-row" role="group" aria-label="Guess octave">
-          <button class="octave-btn pressable" data-oct="3" aria-pressed="false">Low <strong>3</strong></button>
-          <button class="octave-btn pressable" data-oct="4" aria-pressed="true">Middle <strong>4</strong></button>
-          <button class="octave-btn pressable" data-oct="5" aria-pressed="false">High <strong>5</strong></button>
-        </div>
+        <div class="keyboard-header"><span class="section-label">Choose note</span><small>3 octaves</small></div>
         <div id="noteGrid" class="note-grid"></div>
       </div>
-      <button id="submit" class="btn filled pressable hidden">Submit guess</button>
 
       <div class="actions">
         <button id="refA" class="btn tinted pressable" title="Play reference A">Reference A</button>
         <button id="next" class="btn filled pressable" title="Next note">Next note →</button>
       </div>
       <div id="feedback" class="feedback" role="status" aria-live="polite"></div>
-      <details class="lesson-help"><summary>Help</summary><p>Match note and octave. Easy: octave 4. Medium/Hard: 3–5. Hard requires Submit. Answers appear after 3 misses.</p><p>Space: listen · 3–5: octave · A–G: note · Enter: submit.</p></details>
+      <details class="lesson-help"><summary>Help</summary><p>Notes span octaves 3–5. Guess the note name. Answers appear after 3 misses.</p><p>Space: listen · A–G: answer.</p></details>
     </div>
     <div id="readingPanel" class="group mode-panel" hidden>
       <div class="reading-toolbar">
@@ -132,7 +126,7 @@
     let current = { note: 'A', octave: 4, freq: 440 };
     let settings = { difficulty: 'easy', scale: 'normal', tuning: 440, volume: 100 };
     const PEAK_GAIN = 0.75; // Headroom for the fundamental plus its 0.28 harmonic.
-    let state = { score:0, streak:0, best:0, attempts:0, selectedNote:null, selectedOctave:null };
+    let state = { score:0, streak:0, best:0, attempts:0, selectedNote:null };
 
     function ensureCtx(){ if(!ctx) ctx = new (window.AudioContext||window.webkitAudioContext)(); if(ctx.state==='suspended') ctx.resume(); }
     function playFreq(freq, dur=1.2){
@@ -180,8 +174,6 @@
       next: document.getElementById('next'),
       refA: document.getElementById('refA'),
       noteGrid: document.getElementById('noteGrid'),
-      octaveRow: document.getElementById('octaveRow'),
-      submit: document.getElementById('submit'),
       feedback: document.getElementById('feedback'),
       score: document.getElementById('score'),
       streak: document.getElementById('streak'),
@@ -220,13 +212,10 @@
       if(activeMode !== 'pitch' || pitchSolved || !pool.includes(n)) return;
       state.selectedNote = n;
       updatePitchKeyboard();
-      if(settings.difficulty==='hard') els.submit.classList.remove('hidden');
-      else checkGuess();
+      checkGuess();
     }
     function updatePitchKeyboard(){
-      const octave = state.selectedOctave ?? 4;
-      document.getElementById('pitchKeyboardRange').textContent = `C${octave}–B${octave}`;
-      els.noteGrid.setAttribute('aria-label',`Guess a note in octave ${octave}`);
+      els.noteGrid.setAttribute('aria-label','Guess the note name');
       document.querySelectorAll('.note-btn').forEach(b=>{
         const unused = settings.scale==='normal' && b.dataset.note.includes('#');
         b.textContent = unused ? '' : b.dataset.note;
@@ -234,12 +223,9 @@
         b.classList.toggle('unused',unused);
         b.classList.toggle('active',b.dataset.note===state.selectedNote);
         b.setAttribute('aria-pressed',String(b.dataset.note===state.selectedNote));
-        b.setAttribute('aria-label',unused ? `${b.dataset.note}${octave}, unavailable in natural-note practice` : `Guess ${b.dataset.note}${octave}`);
+        b.setAttribute('aria-label',unused ? `${b.dataset.note}, unavailable in natural-note practice` : `Guess ${b.dataset.note}`);
       });
-      document.querySelectorAll('.octave-btn').forEach(b=>{ const selected = Number(b.dataset.oct)===state.selectedOctave; b.disabled = pitchSolved; b.classList.toggle('active',selected); b.setAttribute('aria-pressed',String(selected)); });
-      els.submit.disabled = pitchSolved;
     }
-    function selectOctave(o){ if(activeMode !== 'pitch' || pitchSolved || !PITCH_OCTAVES.includes(Number(o))) return; state.selectedOctave = Number(o); updatePitchKeyboard(); }
 
     // ===== Segmented controls =====
     function setSegmentedValue(container, value){
@@ -270,14 +256,12 @@
       clearTimeout(pitchTimer); pitchSolved = false; pitchMisses = 0;
       const pool = (settings.scale === 'normal') ? NORMAL_NOTES : CHROMATIC_NOTES;
       const note = pickRandom(pool);
-      const octavesEasy = [4];
-      const octave = pickRandom(settings.difficulty==='easy' ? octavesEasy : PITCH_OCTAVES);
+      const octave = pickRandom(PITCH_OCTAVES);
       const freq = freqFor(note, octave, settings.tuning);
       current = { note, octave, freq };
-      state.selectedNote = null; state.selectedOctave = 4;
-      document.querySelectorAll('.note-btn,.octave-btn').forEach(b=>b.classList.remove('active','answer'));
+      state.selectedNote = null;
+      document.querySelectorAll('.note-btn').forEach(b=>b.classList.remove('active','answer'));
       updatePitchKeyboard();
-      els.submit.classList.add('hidden');
       els.feedback.textContent = '';
       els.feedback.className = 'feedback';
     }
@@ -288,14 +272,13 @@
     function checkGuess(){
       if(activeMode !== 'pitch' || pitchSolved) return;
       if(!state.selectedNote){ els.feedback.textContent = 'Pick a note'; return; }
-      if(state.selectedOctave == null){ els.feedback.textContent = 'Select an octave'; return; }
-      const correct = state.selectedNote === current.note && state.selectedOctave === current.octave;
+      const correct = state.selectedNote === current.note;
       state.attempts += 1;
       if(correct){
         pitchSolved = true;
         state.score += (settings.difficulty==='hard') ? 20 : (settings.difficulty==='medium' ? 12 : 8);
         state.streak += 1; state.best = Math.max(state.best, state.streak);
-        els.feedback.textContent = `Correct · ${current.note}${current.octave}`;
+        els.feedback.textContent = `Correct · ${current.note}`;
         els.feedback.className = 'feedback good';
         pitchTimer = setTimeout(()=>{ if(activeMode === 'pitch') nextRound(); }, 900);
       } else {
@@ -304,12 +287,11 @@
         els.feedback.textContent = `Try again · ${3-pitchMisses} left`;
         els.feedback.className = 'feedback bad';
         if(pitchMisses>=3){
-          state.selectedOctave = current.octave; state.selectedNote = current.note;
+          state.selectedNote = current.note;
           pitchSolved = true;
-          els.feedback.textContent = `The note is ${current.note}${current.octave}.`;
+          els.feedback.textContent = `The note is ${current.note}.`;
           els.feedback.className = 'feedback solution';
           document.querySelectorAll('.note-btn').forEach(b=>b.classList.toggle('answer',b.dataset.note===current.note));
-          document.querySelectorAll('.octave-btn').forEach(b=>b.classList.toggle('answer',Number(b.dataset.oct)===current.octave));
         }
       }
       updatePitchKeyboard();
@@ -323,8 +305,6 @@
     els.next.addEventListener('click', ()=>{ nextRound(); });
     els.refA.addEventListener('click', playRefA);
 
-    document.querySelectorAll('.octave-btn').forEach(b=> b.addEventListener('click', ()=> selectOctave(b.dataset.oct)));
-    els.submit.addEventListener('click', checkGuess);
 
     wireSegmented(els.difficultySeg, (v)=>{ settings.difficulty = v; save(); applySettingsToUI(); pickNote(); });
     wireSegmented(els.scaleSeg, (v)=>{ settings.scale = v; save(); applySettingsToUI(); buildNoteGrid(); pickNote(); });
@@ -378,16 +358,6 @@
       if (['A','B','C','D','E','F','G'].includes(L)) {
         selectNote(L);
         return;
-      }
-      // Three octave choices are available at every difficulty.
-      if (/^[3-5]$/.test(key)) {
-        selectOctave(key);
-        return;
-      }
-      if (key === 'Enter') {
-        if (settings.difficulty === 'hard') {
-          checkGuess();
-        }
       }
     });
 
