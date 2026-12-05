@@ -648,7 +648,7 @@ function update(dt){
     const objective=state.backup==='arrived'?'You’re safe. Make yourself at home.':state.backup==='called'?'Backup is approaching. Stay near the guards.':!isIndoors(p)?'The phone inside can call security backup.':'Explore your home. Check the front entrance.';
     if(objective!==lastObjective){lastObjective=objective;objectiveTime=5;$('objective').textContent=objective;}
     if(state.captionTime<=0)objectiveTime=Math.max(0,objectiveTime-dt);
-    $('objective').hidden=objectiveTime===0||state.captionTime>0;
+    $('objective').hidden=state.captionTime>0||(state.backup!=='called'&&objectiveTime===0);
     $('status').hidden=isIndoors(p)&&!isProtected(state,world.colliders)&&state.backup!=='arrived';
     $('spray').hidden=!state.spray;$('crouch').textContent=state.crouched?'Stand':'Crouch';
     $('inventory').textContent=state.spray?(state.sprayCooldown>0?'REPELLENT · SPRAYING':'REPELLENT READY · F'):'NO ITEM EQUIPPED';
