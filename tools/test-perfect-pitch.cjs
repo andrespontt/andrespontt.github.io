@@ -1,0 +1,202 @@
+// Local DOM integration checks, with the actual pinned VexFlow SVG renderer.
+// Setup: npm install --prefix artifacts/perfect-pitch-check --no-save --package-lock=false jsdom@26 vexflow@4.2.3
+// Run: node tools/test-perfect-pitch.cjs
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const deps = path.resolve(__dirname, '../artifacts/perfect-pitch-check/node_modules');
+const { JSDOM } = require(path.join(deps, 'jsdom'));
+const source = fs.readFileSync(path.resolve(__dirname, '../apps/perfect-pitch.html'), 'utf8');
+const dom = new JSDOM(source.replace(/<script\b[^>]*>[\s\S]*?<\/script>/g, ''), {
+  url:'https://pitch.test/', runScripts:'outside-only', pretendToBeVisual:true
+});
+const w = dom.window, d = w.document;
+const evaluate = code => vm.runInContext(code, dom.getInternalVMContext());
+const runtimeErrors=[]; w.addEventListener('error', event => runtimeErrors.push(event.error));
+// jsdom has no text layout engine. Only text metrics are stubbed; score
+// construction, formatting, glyph paths, SVG creation and app events are real.
+w.HTMLCanvasElement.prototype.getContext = () => ({
+  measureText: text => ({width:String(text).length * 7, actualBoundingBoxAscent:10, actualBoundingBoxDescent:3}),
+  save(){}, restore(){}, set font(value){}
+});
+const timers = new Map(); let nextTimer = 0;
+w.setTimeout = fn => { timers.set(++nextTimer, fn); return nextTimer; };
+w.clearTimeout = id => timers.delete(id);
+function advance() { const pending = [...timers.values()]; timers.clear(); pending.forEach(fn => fn()); }
+const audioNode = () => ({connect(){},disconnect(){},start(){},stop(){},frequency:{value:0},gain:{value:0,setValueAtTime(){},linearRampToValueAtTime(){},exponentialRampToValueAtTime(){}}});
+const playedFrequencies = [];
+w.AudioContext = class { constructor(){ this.state='running';this.currentTime=0; } createOscillator(){const node=audioNode();node.start=()=>playedFrequencies.push(node.frequency.value);return node;} createGain(){return audioNode();} };
+evaluate(fs.readFileSync(path.join(deps, 'vexflow/build/cjs/vexflow.js'), 'utf8'));
+for (const match of source.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)) {
+  if (!match[1].includes('src=')) evaluate(match[2]);
+}
+evaluate(fs.readFileSync(path.resolve(__dirname, '../apps/perfect-pitch-reading.js'), 'utf8'));
+const click = selector => { const el=d.querySelector(selector); assert.ok(el, selector);if(el.click)el.click();else el.dispatchEvent(new w.MouseEvent('click',{bubbles:true})); };
+const read = expression => evaluate(expression);
+function mode(name) { click(`[data-mode="${name}"]`); }
+function answer(hand, correct=true) {
+  click(`[data-hand="${hand}"]`);
+  const item = read(`reading.${hand}`);
+  click(`#readingKeys [data-note="${correct?item.note:'A'}${item.octave}"]`);
+  click(`#fingers button:nth-child(${item.finger})`);
+}
+function solveSingle() {
+  const item=read('reading[selectedHand]');
+  click(`#readingKeys [data-note="${item.note}${item.octave}"]`);
+  click(`#fingers button:nth-child(${item.finger})`);
+}
+assert.equal(d.querySelectorAll('#noteGrid button').length,7,'ear game boots');
+mode('reading');
+assert.equal(d.querySelectorAll('#readingKeys button').length,12,'compact keyboard actually initializes');
+assert.equal(d.querySelectorAll('#fingers button').length,5);
+assert.equal(d.querySelector('#handPicker').hidden,false,'left hand reachable on easy');
+assert.equal(read('scoreReady'),true,'real VexFlow renderer succeeds');
+assert.ok(d.querySelector('#scoreSvg svg path'),'real notation glyphs generated');
+assert.equal(d.querySelector('#readRound').textContent,'1');
+const standardHz = {C3:130.812783,D3:146.832384,E3:164.813778,F3:174.614116,G3:195.997718,C4:261.625565,D4:293.664768,E4:329.627557,F4:349.228231,G4:391.995436};
+function verifyScorePlayback(hand, keyboard=false, tuning=440) {
+  const item=read(`reading.${hand}`), previousChoices=JSON.stringify(read('readChoice'));
+  const before=playedFrequencies.length, feedback=d.querySelector('#readFeedback').textContent;
+  const target=d.querySelector(`.score-play-target[data-hand="${hand}"]`);
+  assert.ok(target,'staff has a large playback target');
+  if(keyboard)target.dispatchEvent(new w.KeyboardEvent('keydown',{key:'Enter',bubbles:true,cancelable:true}));
+  else click(`.score-play-target[data-hand="${hand}"]`);
+  assert.equal(playedFrequencies.length,before+2,'tap starts fundamental and harmonic');
+  assert.ok(Math.abs(playedFrequencies.at(-2)-standardHz[item.note+item.octave]*tuning/440)<0.00001,'correct staff note and octave');
+  assert.equal(playedFrequencies.at(-1),playedFrequencies.at(-2)*2);
+  assert.equal(JSON.stringify(read('readChoice')),previousChoices,'listening does not select an answer');
+  assert.equal(d.querySelector('#readFeedback').textContent,feedback,'keyboard playback does not submit answer');
+  assert.ok(target.classList.contains('playing'),'tap has visual feedback');
+}
+verifyScorePlayback('right');verifyScorePlayback('right',true);
+click('[data-hand="left"]');verifyScorePlayback('left');
+click('#tuningSeg [data-value="432"]');verifyScorePlayback('left',false,432);
+click('#tuningSeg [data-value="440"]');
+click('[data-hand="right"]');
+click('#checkReading'); assert.match(d.querySelector('#readFeedback').textContent,/Choose/);
+answer('right',false); click('#checkReading'); assert.match(d.querySelector('#readFeedback').textContent,/Try again/);
+for (const hand of ['right','left']) {
+  click(`[data-hand="${hand}"]`);
+  for (let sample=0;sample<100;sample++) {
+    const item=read(`reading.${hand}`);
+    assert.ok(item.finger>=1 && item.finger<=5,'valid finger');
+    assert.ok(d.querySelector(`#readingKeys [data-note="${item.note}${item.octave}"]`),'target is available');
+    assert.ok(d.querySelector('#scoreSvg svg').textContent.includes(String(item.finger)),'finger printed in score');
+    solveSingle();click('#checkReading');assert.ok(d.querySelector('#readFeedback').classList.contains('good'));
+    click('#checkReading'); assert.equal(timers.size,1,'only one advance per solved round');
+    advance(); assert.equal(read('readingSolved'),false);
+  }
+}
+mode('duet');
+assert.equal(d.querySelectorAll('.score-play-target').length,2,'each staff has its own target');
+verifyScorePlayback('right');verifyScorePlayback('left',true);
+answer('right'); click('#checkReading'); assert.match(d.querySelector('#readFeedback').textContent,/each hand/);
+const rightSelection=JSON.stringify(read('readChoice.right'));
+answer('left'); assert.equal(JSON.stringify(read('readChoice.right')),rightSelection,'hand switching preserves answers');
+click('#checkReading'); assert.ok(d.querySelector('#readFeedback').classList.contains('good'));
+assert.equal(d.querySelector('#scoreSvg svg').getAttribute('height'),'270');
+mode('pitch'); assert.equal(timers.size,0,'mode change cancels advance');
+assert.equal(d.querySelector('#pitchPanel').hidden,false);
+const key=read('current.note');
+d.dispatchEvent(new w.KeyboardEvent('keydown',{key,bubbles:true}));
+assert.equal(d.querySelector('#attempts').textContent,'1','keyboard answer counted once');
+click(`#noteGrid [data-note="${key}"]`);assert.equal(d.querySelector('#attempts').textContent,'1','repeat answer blocked');
+advance();
+const focusNote=read('current.note');
+d.querySelector('#play').dispatchEvent(new w.KeyboardEvent('keydown',{key:focusNote,bubbles:true}));
+assert.equal(d.querySelector('#attempts').textContent,'2','note shortcuts work after a button has focus');
+advance();
+click('#difficultySeg [data-value="hard"]');
+const current=read('current');
+click(`#noteGrid [data-note="${current.note}"]`);click('#submit');
+assert.match(d.querySelector('#feedback').textContent,/octave/);
+click(`[data-oct="${current.octave}"]`);click('#submit');assert.match(d.querySelector('#feedback').textContent,/Correct/);
+assert.deepEqual([...d.querySelectorAll('.octave-btn')].map(b=>Number(b.dataset.oct)),[3,4,5],'exactly three guess octaves');
+evaluate('globalThis.savedRandom = Math.random');
+for(const level of ['easy','medium','hard']) {
+  click(`#difficultySeg [data-value="${level}"]`);
+  for(const random of [.01,.45,.99]) {
+    evaluate(`Math.random = () => ${random}; pickNote()`);
+    assert.ok([3,4,5].includes(read('current.octave')),'generated note always fits guess range');
+    if(level==='easy')assert.equal(read('current.octave'),4);
+  }
+}
+evaluate('Math.random = globalThis.savedRandom');
+click('#difficultySeg [data-value="medium"]');
+const mediumNote=read('current');
+const previousAttempts=read('state.attempts');
+click(`[data-oct="${mediumNote.octave===3?4:3}"]`);
+assert.equal(read('state.attempts'),previousAttempts,'browsing octaves is not a guess');
+click(`#noteGrid [data-note="${mediumNote.note}"]`);
+assert.ok(d.querySelector('#feedback').classList.contains('bad'),'right note in wrong octave fails');
+click(`[data-oct="${mediumNote.octave}"]`);
+assert.equal(d.querySelector(`#noteGrid [data-note="${mediumNote.note}"]`).textContent,mediumNote.note+mediumNote.octave,'keyboard labels follow octave');
+click(`#noteGrid [data-note="${mediumNote.note}"]`);
+assert.match(d.querySelector('#feedback').textContent,/Correct/,'note and octave together succeed');
+click('#difficultySeg [data-value="hard"]');
+mode('reading');
+assert.equal(timers.size,0,'pitch timer cannot interrupt reading');
+for (const modeName of ['reading','duet']) {
+  mode(modeName);
+  const hands = modeName === 'duet' ? ['right','left'] : [read('selectedHand')];
+  hands.forEach(hand => answer(hand,false));
+  for(let miss=1;miss<=3;miss++) {
+    click('#checkReading');
+    assert.equal(read('readingRevealed'),miss===3,'reveal only on third complete wrong answer');
+    if(miss<3) assert.equal(d.querySelector('#touchHand').children.length,0,'solution hand hidden before reveal');
+  }
+  assert.equal(timers.size,0,'solution stays until user continues');
+  hands.forEach(hand => {
+    if(modeName==='duet') click(`[data-hand="${hand}"]`);
+    const item=read(`reading.${hand}`);
+    assert.match(d.querySelector('#touchHand svg').getAttribute('aria-label'),new RegExp(`${hand} hand.*finger ${item.finger} touching ${item.note}`));
+    assert.equal(d.querySelector('.piano-key.solution-key').dataset.note,item.note+item.octave);
+    assert.equal(d.querySelector('#handIllustration .finger-number.chosen').textContent,String(item.finger));
+    assert.match(d.querySelector('#scoreSvg svg').textContent,hand==='right'?/R.H./:/L.H./,'explicit hand annotation');
+  });
+  click('#checkReading');
+  assert.equal(read('readingRevealed'),false,'next exercise clears solution');
+  assert.equal(d.querySelector('#touchHand').children.length,0);
+}
+mode('pitch');
+const wrongNote=read('current.note')==='A'?'B':'A';
+for(let miss=1;miss<=3;miss++) {
+  click(`#noteGrid [data-note="${wrongNote}"]`);
+  click('[data-oct="3"]');click('#submit');
+  assert.equal(d.querySelectorAll('.note-btn.answer').length,miss===3?1:0);
+}
+assert.match(d.querySelector('#feedback').textContent,/The note is/);
+assert.equal(timers.size,0,'pitch solution does not auto-dismiss');
+click('#next');assert.equal(d.querySelectorAll('.note-btn.answer').length,0);
+mode('reading');
+for (const width of [240,288,343,440]) {
+  Object.defineProperty(d.querySelector('#scoreSvg'),'clientWidth',{value:width,configurable:true});
+  w.dispatchEvent(new w.Event('resize'));
+  assert.equal(read('scoreReady'),true);
+  assert.equal(Number(d.querySelector('#scoreSvg svg').getAttribute('width')),width,'score fits container');
+  assert.equal(d.querySelectorAll('.score-play-target').length,1,'resize does not duplicate targets');
+  verifyScorePlayback(read('selectedHand'));
+}
+const vf=w.Vex;w.Vex=undefined;click('#newReading');
+assert.equal(d.querySelector('#checkReading').disabled,true,'missing CDN blocks invisible questions');
+assert.match(d.querySelector('#scoreSvg').textContent,/Could not load/);
+mode('pitch');assert.equal(d.querySelector('#noteGrid').children.length,7,'pitch survives missing CDN');
+w.Vex=vf;
+assert.equal(runtimeErrors.length,0,'no uncaught app errors');
+assert.ok(!source.includes('checkGuess();\n        if'),'no duplicate keyboard scoring');
+console.log('PASS: 200 single-hand rounds; both-hand completion and answer retention; real VexFlow SVG and R.H./L.H. finger annotations; four score widths; wrong/incomplete answers; third-miss solutions in all modes; correct hand/finger/key illustration; solution dismissal; timer cancellation; pitch keyboard scoring; hard-mode octave answers; missing-library fallback.');
+console.log('Limit: jsdom checks DOM and SVG output. Browser layout, touch behavior and audible audio are not verified.');
+console.log('PASS: score tap and keyboard playback for both hands, correct oscillator frequencies/octaves, live 432/440 tuning, visual feedback, and no answer side effects.');
+console.log('PASS: exactly three guess octaves (3/4/5), bounded target generation at each difficulty, octave-specific keyboard labels, and wrong-octave rejection.');
+if(process.argv.includes('--preview')) {
+  const styles=fs.readFileSync(path.resolve(__dirname,'../apps/perfect-pitch.css'),'utf8');
+  const handStyles=styles.slice(styles.indexOf('.hand-fill'),styles.indexOf('.finger-grid')).replace(/var\(--green\)/g,'#2c6350').replace(/var\(--sans\)/g,'Arial');
+  const panels=['right','left'].map((hand,index)=>{
+    const keys=Array.from({length:7},(_,i)=>`<rect x="${i*50}" y="28" width="49" height="112" rx="3" fill="${i===0?'#b1c798':'#fffef8'}" stroke="#c7c8bb"/>`).join('');
+    const illustration=read(`handSvg('${hand}',${hand==='right'?1:5},true,'C')`).replace('<svg ','<svg x="0" y="0" width="350" height="225" ');
+    return `<g transform="translate(${20+index*380} 50)"><text x="0" y="-15" font-family="Arial" fill="#253c35">${hand} hand · ${hand==='right'?'thumb':'little finger'} on C</text>${keys}${illustration}</g>`;
+  }).join('');
+  fs.writeFileSync(path.resolve(__dirname,'../artifacts/perfect-pitch-check/hands.svg'),`<svg xmlns="http://www.w3.org/2000/svg" width="780" height="310"><style>${handStyles}</style><rect width="780" height="310" fill="#fbf9f3"/>${panels}</svg>`);
+}
+w.close();
