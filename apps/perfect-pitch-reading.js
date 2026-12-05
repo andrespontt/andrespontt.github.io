@@ -25,9 +25,7 @@ function drawHand() {
   const finger = readChoice[selectedHand].finger;
   readEl('handIllustration').innerHTML = handSvg(selectedHand, finger);
   readEl('handName').textContent = selectedHand === 'right' ? 'Right hand · R.H.' : 'Left hand · L.H.';
-  readEl('fingerName').textContent = finger ? `${finger} · ${fingerNames[finger-1]}` : 'Find your finger.';
-  readEl('fingerHelp').textContent = readingRevealed ? 'This finger plays the highlighted key.' : 'Match the number above the note to your hand.';
-  readEl('keyCaption').textContent = `One octave · ${selectedHand} hand`;
+  readEl('fingerName').textContent = finger ? `${finger} · ${fingerNames[finger-1]}` : 'Finger';
   readEl('handStage').hidden = !fingeringEnabled;
   readEl('fingers').hidden = !fingeringEnabled;
   readEl('keyboardArea').classList.toggle('demonstrating', readingRevealed && fingeringEnabled);
@@ -107,7 +105,6 @@ function drawReadChoices() {
     button.classList.toggle('active', selected);
     button.setAttribute('aria-pressed', String(selected));
   });
-  readEl('readingPrompt').textContent = readingRevealed ? 'See it. Then try it yourself.' : fingeringEnabled ? 'Choose the key and finger.' : 'Choose the key.';
   document.querySelectorAll('#handPicker button').forEach(button => {
     const selected = button.dataset.hand === selectedHand;
     button.classList.toggle('active', selected);
@@ -174,7 +171,7 @@ function renderScore() {
     host.replaceChildren();
     const message = document.createElement('p');
     message.className = 'notation-error';
-    message.textContent = 'Could not load the score. Reconnect and reload to practice sight reading. Perfect Pitch is still available.';
+    message.textContent = 'Could not load score. Reconnect and reload.';
     host.appendChild(message);
   }
   readEl('checkReading').disabled = !scoreReady;
@@ -206,7 +203,7 @@ function checkReading() {
   const fingerCorrect = !fingeringEnabled || choice.finger === item.finger;
   const correct = noteCorrect && fingerCorrect;
   if (!correct) readMisses++;
-  feedback.textContent = correct ? 'Beautiful. You found it.' : `Try again. ${3-readMisses} ${3-readMisses === 1 ? 'try' : 'tries'} before we show you.`;
+  feedback.textContent = correct ? 'Correct.' : `Try again · ${3-readMisses} left`;
   feedback.className = `feedback ${correct ? 'good' : 'bad'}`;
   if (!correct && readMisses >= 3) {
     readingSolved = true; readingRevealed = true;
@@ -240,9 +237,6 @@ document.querySelectorAll('.mode-switch button').forEach(button => button.addEve
   clearTimeout(pitchTimer); clearTimeout(readingTimer); stopTone();
   activeMode = button.dataset.mode;
   document.querySelector('.screen').classList.toggle('reading-mode',activeMode !== 'pitch');
-  document.querySelector('.intro').hidden = activeMode !== 'pitch';
-  readEl('practiceTitle').textContent = activeMode === 'pitch' ? 'Find your note.' : activeMode === 'duet' ? 'Bring it together.' : 'Read. Reach. Play.';
-  readEl('practiceSubtitle').textContent = activeMode === 'pitch' ? 'Listen closely. Let your ear lead the way.' : activeMode === 'duet' ? 'Two hands, one little moment of harmony.' : 'From the page to your fingertips, one note at a time.';
   document.querySelectorAll('.mode-switch button').forEach(item => {
     const selected = item === button;
     item.classList.toggle('active', selected); item.setAttribute('aria-selected', String(selected));

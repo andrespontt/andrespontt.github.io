@@ -17,11 +17,10 @@
     <div class="nav-bar">
       <div class="title-row">
         <span class="brand-mark" aria-hidden="true">♮</span>
-        <div><h1 class="large-title">Perfect Pitch</h1><div class="brand-caption">The practice room</div></div>
+        <h1 class="large-title">Perfect Pitch</h1>
       </div>
       <div class="nav-actions"><a href="index.html" class="nav-icon-btn pressable" title="Back to Apps" aria-label="Back to Apps">‹</a><button id="settingsToggle" class="nav-icon-btn pressable" title="Settings" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M5 3v18M12 3v18M19 3v18"/><path d="M2 8h6M9 16h6M16 7h6" stroke-width="4"/></svg></button></div>
     </div>
-    <header class="intro"><div class="eyebrow">A little practice, every day</div><h2 id="practiceTitle">Find your note.</h2><p id="practiceSubtitle">Listen closely. Let your ear lead the way.</p></header>
 
     <div class="mode-switch" role="tablist" aria-label="Practice mode">
       <button class="active" data-mode="pitch" role="tab" aria-selected="true"><span aria-hidden="true">◉</span> By ear</button>
@@ -30,10 +29,10 @@
     </div>
 
     <div id="pitchPanel" class="group mode-panel">
-      <div class="practice-heading"><span class="section-label">Ear training</span><span id="pitchLevel" class="lesson-tag">Easy · natural notes</span></div>
-      <div class="listening-stage"><div class="sound-orbit"><button id="play" class="pressable" aria-label="Play the mystery note" title="Play note (Space)"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 13v6M11 8v16M16 4v24M21 9v14M26 13v6"/></svg></button></div><h3>A note, just for you.</h3><p>Tap to listen. Which key do you hear?</p></div>
+      <div class="practice-heading"><span id="pitchLevel" class="lesson-tag">Easy · natural notes</span></div>
+      <div class="listening-stage"><div class="sound-orbit"><button id="play" class="pressable" aria-label="Play the mystery note" title="Play note (Space)"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 13v6M11 8v16M16 4v24M21 9v14M26 13v6"/></svg></button></div><p>Tap to listen</p></div>
       <div>
-        <div class="keyboard-header"><span class="section-label">Choose octave &amp; note</span><small id="pitchKeyboardRange">C4–B4</small></div>
+        <div class="keyboard-header"><span class="section-label">Choose note</span><small id="pitchKeyboardRange">C4–B4</small></div>
         <div id="octaveRow" class="octave-row" role="group" aria-label="Guess octave">
           <button class="octave-btn pressable" data-oct="3" aria-pressed="false">Low <strong>3</strong></button>
           <button class="octave-btn pressable" data-oct="4" aria-pressed="true">Middle <strong>4</strong></button>
@@ -48,7 +47,7 @@
         <button id="next" class="btn filled pressable" title="Next note">Next note →</button>
       </div>
       <div id="feedback" class="feedback" role="status" aria-live="polite"></div>
-      <details class="lesson-help"><summary>A little guidance</summary><p>Choose an octave (3, 4 or 5), then a note. Match both to the sound. Easy stays in octave 4; Medium and Hard use all three. In Hard, confirm with Submit guess. The answer appears after 3 misses. Space to listen · 3–5 to choose octave · A–G to answer · Enter to submit in Hard.</p></details>
+      <details class="lesson-help"><summary>Help</summary><p>Match note and octave. Easy: octave 4. Medium/Hard: 3–5. Hard requires Submit. Answers appear after 3 misses.</p><p>Space: listen · 3–5: octave · A–G: note · Enter: submit.</p></details>
     </div>
     <div id="readingPanel" class="group mode-panel" hidden>
       <div class="reading-toolbar">
@@ -56,17 +55,15 @@
         <div id="handPicker" class="segmented" hidden><button class="segment active" data-hand="right">Right</button><button class="segment" data-hand="left">Left</button></div>
       </div>
       <label class="fingering-option"><span>Practice fingering</span><input id="fingerPractice" type="checkbox" role="switch" checked aria-label="Practice fingering"></label>
-      <div class="score-paper"><div class="score-caption"><span id="clefCaption">Treble clef · R.H.</span><span>Tap score to listen ♪</span></div><div id="scoreSvg" class="score-wrap" aria-label="Music notation"></div></div>
-      <div id="readingPrompt" class="reading-prompt">Choose the note on the keyboard</div>
-      <div id="handStage" class="hand-stage"><div id="handIllustration" class="hand-illustration"></div><div class="hand-copy"><div class="eyebrow" id="handName">Right hand</div><strong id="fingerName">Find your finger.</strong><p id="fingerHelp">Match the small number above the note to your hand.</p></div></div>
+      <div class="score-paper"><div class="score-caption"><span id="clefCaption">Treble clef · R.H.</span><span>Tap to hear ♪</span></div><div id="scoreSvg" class="score-wrap" aria-label="Music notation"></div></div>
+      <div id="handStage" class="hand-stage"><div id="handIllustration" class="hand-illustration"></div><div class="hand-copy"><div class="eyebrow" id="handName">Right hand</div><strong id="fingerName">Finger</strong></div></div>
       <div id="fingers" class="finger-grid" aria-label="Choose a finger"></div>
-      <div class="keyboard-area" id="keyboardArea"><div class="keyboard-header"><span class="section-label">Find the key</span><small id="keyCaption">One octave · right hand</small></div><div id="readingKeys" class="piano"></div><div id="touchHand"></div></div>
+      <div class="keyboard-area" id="keyboardArea"><div id="readingKeys" class="piano"></div><div id="touchHand"></div></div>
       <div id="readFeedback" class="feedback" role="status" aria-live="polite"></div>
       <div class="reading-actions"><button id="newReading" class="btn tinted pressable">New exercise</button><button id="checkReading" class="btn filled pressable" hidden>Try another →</button></div>
-      <details class="lesson-help"><summary>How to read this</summary><p id="readingGuide" class="reading-guide"></p><p>Answers check automatically when you choose a key, or a key and finger when fingering is enabled. In Both hands, complete each hand in turn. R.H. = right hand · L.H. = left hand. Fingers run from 1 (thumb) to 5 (little). After 3 misses, the solution stays visible until you continue.</p></details>
+      <details class="lesson-help"><summary>Help</summary><p id="readingGuide" class="reading-guide"></p><p>Choose a key, plus the printed finger if enabled. Answers check automatically. R.H.: right hand · L.H.: left hand. Fingers: 1 thumb, 2 index, 3 middle, 4 ring, 5 little. Solutions appear after 3 misses.</p></details>
     </div>
     <div class="subtitle-stats"><span><strong id="score">0</strong>Score</span><span><strong id="streak">0</strong>Streak</span><span><strong id="best">0</strong>Best</span><span><strong id="attempts">0</strong>Attempts</span></div>
-    <span class="footer-note">Small steps. Beautiful progress.</span>
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/vexflow@4.2.3/build/cjs/vexflow.js"></script>
@@ -298,18 +295,18 @@
         pitchSolved = true;
         state.score += (settings.difficulty==='hard') ? 20 : (settings.difficulty==='medium' ? 12 : 8);
         state.streak += 1; state.best = Math.max(state.best, state.streak);
-        els.feedback.textContent = `Correct! ${current.note}${current.octave} (${current.freq.toFixed(2)} Hz)`;
+        els.feedback.textContent = `Correct · ${current.note}${current.octave}`;
         els.feedback.className = 'feedback good';
         pitchTimer = setTimeout(()=>{ if(activeMode === 'pitch') nextRound(); }, 900);
       } else {
         state.streak = 0;
         pitchMisses++;
-        els.feedback.textContent = `Try again. ${3-pitchMisses} ${3-pitchMisses===1?'try':'tries'} before we show you.`;
+        els.feedback.textContent = `Try again · ${3-pitchMisses} left`;
         els.feedback.className = 'feedback bad';
         if(pitchMisses>=3){
           state.selectedOctave = current.octave; state.selectedNote = current.note;
           pitchSolved = true;
-          els.feedback.textContent = `The note is ${current.note}${current.octave}. Listen again, then try the next note.`;
+          els.feedback.textContent = `The note is ${current.note}${current.octave}.`;
           els.feedback.className = 'feedback solution';
           document.querySelectorAll('.note-btn').forEach(b=>b.classList.toggle('answer',b.dataset.note===current.note));
           document.querySelectorAll('.octave-btn').forEach(b=>b.classList.toggle('answer',Number(b.dataset.oct)===current.octave));
