@@ -36,7 +36,7 @@ const click = selector => { const el=d.querySelector(selector); assert.ok(el, se
 const read = expression => evaluate(expression);
 function mode(name) { click(`[data-mode="${name}"]`); }
 function answer(hand, correct=true) {
-  click(`[data-hand="${hand}"]`);
+  if(read('selectedHand') !== hand) click(`[data-hand="${hand}"]`);
   const item = read(`reading.${hand}`);
   click(`#readingKeys [data-note="${correct?item.note:'A'}${item.octave}"]`);
   click(`#fingers button:nth-child(${item.finger})`);
@@ -77,8 +77,8 @@ click('[data-hand="left"]');verifyScorePlayback('left');
 click('#tuningSeg [data-value="432"]');verifyScorePlayback('left',false,432);
 click('#tuningSeg [data-value="440"]');
 click('[data-hand="right"]');
-click('#checkReading'); assert.match(d.querySelector('#readFeedback').textContent,/Choose/);
-answer('right',false); click('#checkReading'); assert.match(d.querySelector('#readFeedback').textContent,/Try again/);
+assert.equal(d.querySelector('#checkReading').hidden,true,'no manual answer-check button');
+answer('right',false); assert.match(d.querySelector('#readFeedback').textContent,/Try again/);
 for (const hand of ['right','left']) {
   click(`[data-hand="${hand}"]`);
   for (let sample=0;sample<100;sample++) {
@@ -86,8 +86,8 @@ for (const hand of ['right','left']) {
     assert.ok(item.finger>=1 && item.finger<=5,'valid finger');
     assert.ok(d.querySelector(`#readingKeys [data-note="${item.note}${item.octave}"]`),'target is available');
     assert.ok(d.querySelector('#scoreSvg svg').textContent.includes(String(item.finger)),'finger printed in score');
-    solveSingle();click('#checkReading');assert.ok(d.querySelector('#readFeedback').classList.contains('good'));
-    click('#checkReading'); assert.equal(timers.size,1,'only one advance per solved round');
+    solveSingle();assert.ok(d.querySelector('#readFeedback').classList.contains('good'));
+    solveSingle(); assert.equal(timers.size,1,'only one advance per solved round');
     advance(); assert.equal(read('readingSolved'),false);
   }
 }
@@ -95,10 +95,11 @@ mode('duet');
 assert.equal(d.querySelector('.intro').hidden,true,'both-hand practice also removes the tall header');
 assert.equal(d.querySelectorAll('.score-play-target').length,2,'each staff has its own target');
 verifyScorePlayback('right');verifyScorePlayback('left',true);
-answer('right'); click('#checkReading'); assert.match(d.querySelector('#readFeedback').textContent,/each hand/);
+answer('right'); assert.match(d.querySelector('#readFeedback').textContent,/Now the left hand/);
+assert.equal(read('readingSolved'),false,'round waits for both hands');
 const rightSelection=JSON.stringify(read('readChoice.right'));
 answer('left'); assert.equal(JSON.stringify(read('readChoice.right')),rightSelection,'hand switching preserves answers');
-click('#checkReading'); assert.ok(d.querySelector('#readFeedback').classList.contains('good'));
+assert.ok(d.querySelector('#readFeedback').classList.contains('good'));
 assert.equal(d.querySelector('#scoreSvg svg').getAttribute('height'),'270');
 mode('pitch'); assert.equal(timers.size,0,'mode change cancels advance');
 assert.equal(d.querySelector('.intro').hidden,false,'ear training restores its introduction');
@@ -146,9 +147,8 @@ assert.equal(timers.size,0,'pitch timer cannot interrupt reading');
 for (const modeName of ['reading','duet']) {
   mode(modeName);
   const hands = modeName === 'duet' ? ['right','left'] : [read('selectedHand')];
-  hands.forEach(hand => answer(hand,false));
   for(let miss=1;miss<=3;miss++) {
-    click('#checkReading');
+    answer(hands[0],false);
     assert.equal(read('readingRevealed'),miss===3,'reveal only on third complete wrong answer');
     if(miss<3) assert.equal(d.querySelector('#touchHand').children.length,0,'solution hand hidden before reveal');
   }
@@ -165,6 +165,60 @@ for (const modeName of ['reading','duet']) {
   assert.equal(read('readingRevealed'),false,'next exercise clears solution');
   assert.equal(d.querySelector('#touchHand').children.length,0);
 }
+// Fingering can be removed, leaving a single tap to answer the note.
+mode('reading');click('#fingerPractice');
+assert.equal(read('fingeringEnabled'),false);
+assert.equal(w.localStorage.getItem('perfect_pitch_fingering_v1'),'false','preference persisted');
+assert.equal(d.querySelector('#handStage').hidden,true);
+assert.equal(d.querySelector('#fingers').hidden,true);
+assert.doesNotMatch(d.querySelector('#scoreSvg svg').textContent,/[1-5]/,'finger annotations removed');
+assert.equal(d.querySelector('#checkReading').hidden,true);
+for(const hand of ['right','left']) {
+  click(`[data-hand="${hand}"]`);
+  const item=read(`reading.${hand}`);
+  click(`#readingKeys [data-note="${item.note}${item.octave}"]`);
+  assert.equal(read('readingSolved'),true,'one key tap completes notes-only practice');
+  assert.equal(read(`readChoice.${hand}.finger`),null,'finger is not required');
+  advance();
+}
+mode('duet');
+assert.equal(d.querySelector('#fingerPractice').checked,false,'preference survives mode change');
+const rightItem=read('reading.right');
+click('[data-hand="right"]');click(`#readingKeys [data-note="${rightItem.note}${rightItem.octave}"]`);
+assert.equal(read('readPassed.right'),true);assert.equal(read('selectedHand'),'left');
+assert.equal(read('readingSolved'),false,'both hands must answer even without fingering');
+const leftItem=read('reading.left');
+click(`#readingKeys [data-note="${leftItem.note}${leftItem.octave}"]`);
+assert.equal(read('readingSolved'),true);advance();
+mode('reading');
+for(let miss=1;miss<=3;miss++) {
+  const octave=read('reading[selectedHand].octave');
+  click(`#readingKeys [data-note="A${octave}"]`);
+  assert.equal(read('readMisses'),miss,'one key press counts one miss');
+}
+assert.equal(read('readingRevealed'),true);
+assert.equal(d.querySelector('#touchHand').children.length,0,'notes-only solution does not restore hand');
+assert.doesNotMatch(d.querySelector('#readFeedback').textContent,/finger|Thumb|Index|Middle|Ring|Little/);
+click('#checkReading');assert.equal(read('readingRevealed'),false);
+click('#fingerPractice');
+assert.equal(d.querySelector('#handStage').hidden,false);
+assert.equal(d.querySelector('#fingers').hidden,false);
+assert.equal(w.localStorage.getItem('perfect_pitch_fingering_v1'),'true');
+const testItem=read('reading[selectedHand]');
+click(`#readingKeys [data-note="${testItem.note}${testItem.octave}"]`);
+assert.equal(read('readingSolved'),false,'key alone waits for finger when enabled');
+const wrongFinger=testItem.finger===1?2:1;
+click(`#fingers button:nth-child(${wrongFinger})`);
+assert.equal(read('readMisses'),1,'wrong finger automatically checks');
+assert.equal(read('readChoice[selectedHand].note'),testItem.note+testItem.octave,'correct note retained');
+click(`#fingers button:nth-child(${testItem.finger})`);
+assert.equal(read('readingSolved'),true,'correcting finger completes answer');
+advance();
+const fingerFirstItem=read('reading[selectedHand]');
+click(`#fingers button:nth-child(${fingerFirstItem.finger})`);
+assert.equal(read('readingSolved'),false,'finger alone waits for key');
+click(`#readingKeys [data-note="${fingerFirstItem.note}${fingerFirstItem.octave}"]`);
+assert.equal(read('readingSolved'),true,'finger-first order also checks automatically');
 mode('pitch');
 const wrongNote=read('current.note')==='A'?'B':'A';
 for(let miss=1;miss<=3;miss++) {
@@ -195,6 +249,7 @@ console.log('PASS: 200 single-hand rounds; both-hand completion and answer reten
 console.log('Limit: jsdom checks DOM and SVG output. Browser layout, touch behavior and audible audio are not verified.');
 console.log('PASS: score tap and keyboard playback for both hands, correct oscillator frequencies/octaves, live 432/440 tuning, visual feedback, and no answer side effects.');
 console.log('PASS: exactly three guess octaves (3/4/5), bounded target generation at each difficulty, octave-specific keyboard labels, and wrong-octave rejection.');
+console.log('PASS: optional fingering, stored preference, automatic answers in either input order, automatic hand progression, notes-only solutions and correction of wrong fingers without resubmitting correct notes.');
 if(process.argv.includes('--preview')) {
   const styles=fs.readFileSync(path.resolve(__dirname,'../apps/perfect-pitch.css'),'utf8');
   const handStyles=styles.slice(styles.indexOf('.hand-fill'),styles.indexOf('.finger-grid')).replace(/var\(--green\)/g,'#2c6350').replace(/var\(--sans\)/g,'Arial');

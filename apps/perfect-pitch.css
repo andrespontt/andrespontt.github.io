@@ -116,6 +116,12 @@ button:focus-visible,a:focus-visible { outline:3px solid #a27635; outline-offset
 .reading-toolbar .reading-top { flex-direction:column;align-items:flex-start;gap:4px; }
 .reading-toolbar .segmented { width:160px;flex-shrink:0; }
 .reading-toolbar .segment { min-height:40px; }
+.fingering-option { display:flex;align-items:center;justify-content:space-between;min-height:32px;font-size:11px;color:var(--muted);cursor:pointer; }
+.fingering-option input { appearance:none;width:34px;height:20px;border:1px solid #b9c3b0;border-radius:20px;background:#d6dccf;position:relative;cursor:pointer;flex-shrink:0; }
+.fingering-option input::after { content:'';position:absolute;top:2px;left:2px;width:14px;height:14px;background:var(--paper);border-radius:50%;box-shadow:0 1px 3px #253c3525; }
+.fingering-option input:checked { background:var(--green);border-color:var(--green); }
+.fingering-option input:checked::after { left:16px; }
+.fingering-option input:focus-visible { outline:3px solid #a27635;outline-offset:3px; }
 /* Keep practice above the fold: no promotional header in reading modes. */
 .screen.reading-mode { padding-top:max(10px,env(safe-area-inset-top)); }
 .reading-mode .brand-caption,.reading-mode .brand-mark,.reading-mode .footer-note { display:none; }

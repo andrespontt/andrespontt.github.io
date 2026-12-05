@@ -4,6 +4,10 @@
 const readNotes = ['C', 'D', 'E', 'F', 'G'];
 let selectedHand = 'right';
 let readMisses = 0, readingRevealed = false;
+let fingeringEnabled = true;
+let readPassed = {right:false,left:false};
+const FINGERING_SAVE_KEY = 'perfect_pitch_fingering_v1';
+try { const saved = JSON.parse(localStorage.getItem(FINGERING_SAVE_KEY)); if(typeof saved === 'boolean') fingeringEnabled = saved; } catch (_) {}
 const fingerNames = ['Thumb','Index','Middle','Ring','Little'];
 const fingerTips = [[26,96],[59,43],[84,19],[111,32],[139,57]];
 const handPath = 'M55 181 L55 139 C43 124 24 117 14 103 C3 88 18 79 29 88 L48 103 L48 45 C48 27 69 27 70 45 L73 87 L73 20 C73 2 95 2 95 20 L96 84 L100 32 C101 15 122 18 122 35 L121 91 L128 57 C131 40 151 45 148 63 L142 122 C140 144 130 155 127 181 Z';
@@ -24,8 +28,10 @@ function drawHand() {
   readEl('fingerName').textContent = finger ? `${finger} · ${fingerNames[finger-1]}` : 'Find your finger.';
   readEl('fingerHelp').textContent = readingRevealed ? 'This finger plays the highlighted key.' : 'Match the number above the note to your hand.';
   readEl('keyCaption').textContent = `One octave · ${selectedHand} hand`;
-  readEl('keyboardArea').classList.toggle('demonstrating', readingRevealed);
-  readEl('touchHand').innerHTML = readingRevealed ? handSvg(selectedHand,reading[selectedHand].finger,true,reading[selectedHand].note) : '';
+  readEl('handStage').hidden = !fingeringEnabled;
+  readEl('fingers').hidden = !fingeringEnabled;
+  readEl('keyboardArea').classList.toggle('demonstrating', readingRevealed && fingeringEnabled);
+  readEl('touchHand').innerHTML = readingRevealed && fingeringEnabled ? handSvg(selectedHand,reading[selectedHand].finger,true,reading[selectedHand].note) : '';
 }
 const readEl = id => document.getElementById(id);
 const handsForRound = () => activeMode === 'duet' ? ['right', 'left'] : [selectedHand];
@@ -51,9 +57,10 @@ function buildReadChoices() {
     button.textContent = note === 'C' ? 'C' + octave : '';
     button.setAttribute('aria-label', note + octave);
     button.onclick = () => {
-      if (readingSolved || !scoreReady) return;
+      if (readingSolved || readPassed[selectedHand] || !scoreReady) return;
       readChoice[selectedHand].note = note + octave;
       drawReadChoices();
+      checkReading();
     };
     keys.appendChild(button);
   });
@@ -64,8 +71,9 @@ function buildReadChoices() {
     button.style.left = `${(index + 1) * 100 / 7 - 4}%`;
     button.setAttribute('aria-label', note);
     button.onclick = () => {
-      if (readingSolved || !scoreReady) return;
+      if (readingSolved || readPassed[selectedHand] || !scoreReady) return;
       readChoice[selectedHand].note = note; drawReadChoices();
+      checkReading();
     };
     keys.appendChild(button);
   });
@@ -74,8 +82,9 @@ function buildReadChoices() {
     button.className = 'choice-btn'; button.innerHTML = `${finger}<small>${fingerNames[finger-1]}</small>`;
     button.setAttribute('aria-label', `Finger ${finger}`);
     button.onclick = () => {
-      if (readingSolved || !scoreReady) return;
+      if (readingSolved || readPassed[selectedHand] || !scoreReady || !fingeringEnabled) return;
       readChoice[selectedHand].finger = finger; drawReadChoices();
+      checkReading();
     };
     fingers.appendChild(button);
   }
@@ -95,13 +104,12 @@ function drawReadChoices() {
     button.classList.toggle('active', selected);
     button.setAttribute('aria-pressed', String(selected));
   });
-  readEl('readingPrompt').textContent = readingRevealed ? 'See it. Then try it yourself.' : 'One note. One finger.';
+  readEl('readingPrompt').textContent = readingRevealed ? 'See it. Then try it yourself.' : fingeringEnabled ? 'Choose the key and finger.' : 'Choose the key.';
   document.querySelectorAll('#handPicker button').forEach(button => {
     const selected = button.dataset.hand === selectedHand;
-    const saved = readChoice[button.dataset.hand];
     button.classList.toggle('active', selected);
     button.setAttribute('aria-pressed', String(selected));
-    button.textContent = `${button.dataset.hand === 'right' ? 'Right' : 'Left'}${activeMode === 'duet' && saved.note && saved.finger ? ' ✓' : ''}`;
+    button.textContent = `${button.dataset.hand === 'right' ? 'Right' : 'Left'}${activeMode === 'duet' && readPassed[button.dataset.hand] ? ' ✓' : ''}`;
   });
   drawHand();
 }
@@ -127,7 +135,7 @@ function renderScore() {
       context.fillText(hand === 'right' ? 'R.H.' : 'L.H.',4,78 + index * 112);
       const item = reading[hand];
       const note = new VF.StaveNote({clef, keys: [`${item.note.toLowerCase()}/${item.octave}`], duration:'q'});
-      note.addModifier(new VF.Annotation(String(item.finger)).setVerticalJustification(VF.Annotation.VerticalJustify.TOP), 0);
+      if(fingeringEnabled) note.addModifier(new VF.Annotation(String(item.finger)).setVerticalJustification(VF.Annotation.VerticalJustify.TOP), 0);
       VF.Formatter.FormatAndDraw(context, stave, [note]);
       staves.push(stave);
     });
@@ -157,7 +165,7 @@ function renderScore() {
       target.addEventListener('animationend',() => target.classList.remove('playing'));
       svg.appendChild(target);
     });
-    host.setAttribute('aria-label', `${activeMode === 'duet' ? 'Treble and bass clefs' : selectedHand === 'right' ? 'Treble clef' : 'Bass clef'} with a quarter note and finger number`);
+    host.setAttribute('aria-label', `${activeMode === 'duet' ? 'Treble and bass clefs' : selectedHand === 'right' ? 'Treble clef' : 'Bass clef'} with a quarter note${fingeringEnabled ? ' and finger number' : ''}`);
     scoreReady = true;
   } catch (error) {
     host.replaceChildren();
@@ -173,7 +181,8 @@ function newReading() {
   stopTone();
   clearTimeout(readingTimer); readingSolved = false;
   readMisses = 0; readingRevealed = false;
-  readEl('checkReading').textContent = 'Check answer →';
+  readEl('checkReading').hidden = true;
+  readPassed = {right:false,left:false};
   readEl('readRound').textContent = ++readRound;
   const make = hand => {
     const index = Math.floor(Math.random() * readNotes.length);
@@ -186,28 +195,40 @@ function newReading() {
 }
 
 function checkReading() {
-  if (activeMode === 'pitch' || readingSolved || !scoreReady) return;
+  if (activeMode === 'pitch' || readingSolved || readPassed[selectedHand] || !scoreReady) return;
   const feedback = readEl('readFeedback'), hands = handsForRound();
-  if (!hands.every(hand => readChoice[hand].note && readChoice[hand].finger)) {
-    feedback.className = 'feedback';
-    feedback.textContent = activeMode === 'duet' ? 'Choose a key and finger for each hand. Use Right / Left above.' : 'Choose a key and a finger.';
-    return;
-  }
-  const correct = hands.every(hand => readChoice[hand].note === reading[hand].note + reading[hand].octave && readChoice[hand].finger === reading[hand].finger);
+  const hand = selectedHand, choice = readChoice[hand], item = reading[hand];
+  if(!choice.note || (fingeringEnabled && !choice.finger)) return;
+  const noteCorrect = choice.note === item.note + item.octave;
+  const fingerCorrect = !fingeringEnabled || choice.finger === item.finger;
+  const correct = noteCorrect && fingerCorrect;
   if (!correct) readMisses++;
   feedback.textContent = correct ? 'Beautiful. You found it.' : `Try again. ${3-readMisses} ${3-readMisses === 1 ? 'try' : 'tries'} before we show you.`;
   feedback.className = `feedback ${correct ? 'good' : 'bad'}`;
   if (!correct && readMisses >= 3) {
     readingSolved = true; readingRevealed = true;
     hands.forEach(hand => { readChoice[hand] = {note:reading[hand].note+reading[hand].octave,finger:reading[hand].finger}; });
-    feedback.textContent = hands.map(hand => `${hand === 'right' ? 'R.H.' : 'L.H.'}: ${reading[hand].note}${reading[hand].octave} · ${fingerNames[reading[hand].finger-1]} (${reading[hand].finger})`).join(' / ');
+    feedback.textContent = hands.map(hand => `${hand === 'right' ? 'R.H.' : 'L.H.'}: ${reading[hand].note}${reading[hand].octave}${fingeringEnabled ? ' · '+fingerNames[reading[hand].finger-1]+' ('+reading[hand].finger+')' : ''}`).join(' / ');
     feedback.className = 'feedback solution';
-    readEl('checkReading').textContent = 'Try another →';
+    readEl('checkReading').hidden = false;
+    drawReadChoices();
+  } else if (!correct) {
+    // Keep a correct component so the next tap only needs to fix the mistake.
+    if(!noteCorrect) choice.note = null;
+    if(!fingerCorrect) choice.finger = null;
     drawReadChoices();
   }
   if (correct) {
-    readingSolved = true;
-    readingTimer = setTimeout(() => { if (activeMode !== 'pitch') newReading(); }, 1100);
+    readPassed[hand] = true;
+    if(hands.every(hand => readPassed[hand])) {
+      readingSolved = true;
+      drawReadChoices();
+      readingTimer = setTimeout(() => { if (activeMode !== 'pitch') newReading(); }, 1100);
+    } else {
+      selectedHand = hands.find(hand => !readPassed[hand]);
+      feedback.textContent = `${hand === 'right' ? 'Right' : 'Left'} hand correct. Now the ${selectedHand} hand.`;
+      renderScore(); buildReadChoices();
+    }
   }
 }
 
@@ -224,13 +245,20 @@ document.querySelectorAll('.mode-switch button').forEach(button => button.addEve
   });
   readEl('pitchPanel').hidden = activeMode !== 'pitch'; readEl('readingPanel').hidden = activeMode === 'pitch';
   document.querySelector('.subtitle-stats').hidden = activeMode !== 'pitch';
-  readEl('readingGuide').textContent = activeMode === 'duet' ? 'Read both staves. Enter each hand separately, then check together.' : 'C position: right hand C4–G4, left hand C3–G3. Start with either hand.';
+  readEl('readingGuide').textContent = activeMode === 'duet' ? 'Read both staves. Complete one hand to move to the other automatically.' : 'C position: right hand C4–G4, left hand C3–G3. Start with either hand.';
   if (activeMode !== 'pitch') { readRound = 0; newReading(); } else pickNote();
 }));
 document.querySelectorAll('#handPicker button').forEach(button => button.onclick = () => {
+  if(selectedHand === button.dataset.hand) return;
   selectedHand = button.dataset.hand;
   if (activeMode === 'reading') newReading(); else { renderScore(); buildReadChoices(); }
 });
 readEl('newReading').onclick = newReading;
-readEl('checkReading').onclick = () => readingRevealed ? newReading() : checkReading();
+readEl('checkReading').onclick = () => { if(readingRevealed) newReading(); };
+readEl('fingerPractice').checked = fingeringEnabled;
+readEl('fingerPractice').addEventListener('change',event => {
+  fingeringEnabled = event.target.checked;
+  try { localStorage.setItem(FINGERING_SAVE_KEY,JSON.stringify(fingeringEnabled)); } catch (_) {}
+  if(activeMode !== 'pitch') newReading();
+});
 window.addEventListener('resize', () => { if (activeMode !== 'pitch') renderScore(); });

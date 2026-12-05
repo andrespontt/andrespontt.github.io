@@ -55,14 +55,15 @@
         <div class="reading-top"><span id="handLabel">Right hand · Treble clef</span><span>Round <strong id="readRound">1</strong></span></div>
         <div id="handPicker" class="segmented" hidden><button class="segment active" data-hand="right">Right</button><button class="segment" data-hand="left">Left</button></div>
       </div>
+      <label class="fingering-option"><span>Practice fingering</span><input id="fingerPractice" type="checkbox" role="switch" checked aria-label="Practice fingering"></label>
       <div class="score-paper"><div class="score-caption"><span id="clefCaption">Treble clef · R.H.</span><span>Tap score to listen ♪</span></div><div id="scoreSvg" class="score-wrap" aria-label="Music notation"></div></div>
       <div id="readingPrompt" class="reading-prompt">Choose the note on the keyboard</div>
-      <div class="hand-stage"><div id="handIllustration" class="hand-illustration"></div><div class="hand-copy"><div class="eyebrow" id="handName">Right hand</div><strong id="fingerName">Find your finger.</strong><p id="fingerHelp">Match the small number above the note to your hand.</p></div></div>
+      <div id="handStage" class="hand-stage"><div id="handIllustration" class="hand-illustration"></div><div class="hand-copy"><div class="eyebrow" id="handName">Right hand</div><strong id="fingerName">Find your finger.</strong><p id="fingerHelp">Match the small number above the note to your hand.</p></div></div>
       <div id="fingers" class="finger-grid" aria-label="Choose a finger"></div>
-      <div class="keyboard-area" id="keyboardArea"><div class="keyboard-header"><span class="section-label">Then find the key</span><small id="keyCaption">One octave · right hand</small></div><div id="readingKeys" class="piano"></div><div id="touchHand"></div></div>
+      <div class="keyboard-area" id="keyboardArea"><div class="keyboard-header"><span class="section-label">Find the key</span><small id="keyCaption">One octave · right hand</small></div><div id="readingKeys" class="piano"></div><div id="touchHand"></div></div>
       <div id="readFeedback" class="feedback" role="status" aria-live="polite"></div>
-      <div class="reading-actions"><button id="newReading" class="btn tinted pressable">New exercise</button><button id="checkReading" class="btn filled pressable">Check answer →</button></div>
-      <details class="lesson-help"><summary>How to read this</summary><p id="readingGuide" class="reading-guide"></p><p>R.H. = right hand · L.H. = left hand. Finger numbers: 1 thumb, 2 index, 3 middle, 4 ring, 5 little. After 3 misses, watch the correct finger touch the key.</p></details>
+      <div class="reading-actions"><button id="newReading" class="btn tinted pressable">New exercise</button><button id="checkReading" class="btn filled pressable" hidden>Try another →</button></div>
+      <details class="lesson-help"><summary>How to read this</summary><p id="readingGuide" class="reading-guide"></p><p>Answers check automatically when you choose a key, or a key and finger when fingering is enabled. In Both hands, complete each hand in turn. R.H. = right hand · L.H. = left hand. Fingers run from 1 (thumb) to 5 (little). After 3 misses, the solution stays visible until you continue.</p></details>
     </div>
     <div class="subtitle-stats"><span><strong id="score">0</strong>Score</span><span><strong id="streak">0</strong>Streak</span><span><strong id="best">0</strong>Best</span><span><strong id="attempts">0</strong>Attempts</span></div>
     <span class="footer-note">Small steps. Beautiful progress.</span>
@@ -355,7 +356,7 @@
     document.addEventListener('keydown', (e)=>{
       if (['INPUT','SELECT','TEXTAREA'].includes(e.target.tagName) || els.sheet.classList.contains('show')) return;
       if (e.target.tagName === 'BUTTON' && [' ','Enter'].includes(e.key)) return;
-      if (activeMode !== 'pitch') { if(e.key === 'Enter') checkReading(); return; }
+      if (activeMode !== 'pitch') return;
       const key = e.key;
       if (key === ' ') { e.preventDefault(); playCurrent(); return; }
       // Letter to note mapping (A–G)
