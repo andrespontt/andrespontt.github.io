@@ -46,6 +46,17 @@ function playReadingNote(hand, target) {
   target.classList.add('playing');
 }
 
+function pressReadingKey(note, octave) {
+  if(activeMode === 'pitch') return;
+  // The sound belongs to the key that was pressed, even for a wrong answer
+  // or while studying a solution. Locked rounds must not accept more guesses.
+  playFreq(freqFor(note, octave, settings.tuning));
+  if(readingSolved || readPassed[selectedHand] || !scoreReady) return;
+  readChoice[selectedHand].note = note + octave;
+  drawReadChoices();
+  checkReading();
+}
+
 function buildReadChoices() {
   const keys = readEl('readingKeys'), fingers = readEl('fingers');
   keys.replaceChildren(); fingers.replaceChildren();
@@ -56,25 +67,17 @@ function buildReadChoices() {
     button.className = 'piano-key'; button.dataset.note = note + octave;
     button.textContent = note === 'C' ? 'C' + octave : '';
     button.setAttribute('aria-label', note + octave);
-    button.onclick = () => {
-      if (readingSolved || readPassed[selectedHand] || !scoreReady) return;
-      readChoice[selectedHand].note = note + octave;
-      drawReadChoices();
-      checkReading();
-    };
+    button.onclick = () => pressReadingKey(note, octave);
     keys.appendChild(button);
   });
   [0,1,3,4,5].forEach(index => {
     const button = document.createElement('button');
-    const note = ['C','D','E','F','G','A','B'][index] + '#' + octave;
+    const noteName = ['C','D','E','F','G','A','B'][index] + '#';
+    const note = noteName + octave;
     button.className = 'piano-key black'; button.dataset.note = note;
     button.style.left = `${(index + 1) * 100 / 7 - 4}%`;
     button.setAttribute('aria-label', note);
-    button.onclick = () => {
-      if (readingSolved || readPassed[selectedHand] || !scoreReady) return;
-      readChoice[selectedHand].note = note; drawReadChoices();
-      checkReading();
-    };
+    button.onclick = () => pressReadingKey(noteName, octave);
     keys.appendChild(button);
   });
   for (let finger = 1; finger <= 5; finger++) {

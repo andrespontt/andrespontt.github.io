@@ -77,6 +77,19 @@ click('[data-hand="left"]');verifyScorePlayback('left');
 click('#tuningSeg [data-value="432"]');verifyScorePlayback('left',false,432);
 click('#tuningSeg [data-value="440"]');
 click('[data-hand="right"]');
+function verifyKeySound(key, expectedHz) {
+  const before=playedFrequencies.length;
+  click(`#readingKeys [data-note="${key}"]`);
+  assert.equal(playedFrequencies.length,before+2,'key plays one tone with its harmonic');
+  assert.ok(Math.abs(playedFrequencies.at(-2)-expectedHz)<0.00001,`${key} sounds its own pitch`);
+  assert.equal(playedFrequencies.at(-1),playedFrequencies.at(-2)*2);
+}
+verifyKeySound('C4',261.625565);verifyKeySound('C#4',277.182631);verifyKeySound('B4',493.883301);
+assert.equal(read('readMisses'),0,'playing keys while awaiting a finger does not add guesses');
+click('[data-hand="left"]');
+verifyKeySound('C3',130.812783);verifyKeySound('F#3',184.997211);verifyKeySound('G3',195.997718);
+click('#tuningSeg [data-value="432"]');verifyKeySound('C3',130.812783*432/440);
+click('#tuningSeg [data-value="440"]');click('[data-hand="right"]');
 assert.equal(d.querySelector('#checkReading').hidden,true,'no manual answer-check button');
 answer('right',false); assert.match(d.querySelector('#readFeedback').textContent,/Try again/);
 for (const hand of ['right','left']) {
@@ -197,6 +210,10 @@ for(let miss=1;miss<=3;miss++) {
   assert.equal(read('readMisses'),miss,'one key press counts one miss');
 }
 assert.equal(read('readingRevealed'),true);
+const revealedChoices=JSON.stringify(read('readChoice')), revealedMisses=read('readMisses');
+verifyKeySound(`C${read('reading[selectedHand].octave')}`,read('reading[selectedHand].octave')===4?261.625565:130.812783);
+assert.equal(JSON.stringify(read('readChoice')),revealedChoices,'listening after reveal preserves solution');
+assert.equal(read('readMisses'),revealedMisses,'replaying a solution does not add attempts');
 assert.equal(d.querySelector('#touchHand').children.length,0,'notes-only solution does not restore hand');
 assert.doesNotMatch(d.querySelector('#readFeedback').textContent,/finger|Thumb|Index|Middle|Ring|Little/);
 click('#checkReading');assert.equal(read('readingRevealed'),false);
@@ -250,6 +267,7 @@ console.log('Limit: jsdom checks DOM and SVG output. Browser layout, touch behav
 console.log('PASS: score tap and keyboard playback for both hands, correct oscillator frequencies/octaves, live 432/440 tuning, visual feedback, and no answer side effects.');
 console.log('PASS: exactly three guess octaves (3/4/5), bounded target generation at each difficulty, octave-specific keyboard labels, and wrong-octave rejection.');
 console.log('PASS: optional fingering, stored preference, automatic answers in either input order, automatic hand progression, notes-only solutions and correction of wrong fingers without resubmitting correct notes.');
+console.log('PASS: tapped white/black keys play their own pitches in both octaves, respect tuning, and remain audible on revealed solutions without changing answers.');
 if(process.argv.includes('--preview')) {
   const styles=fs.readFileSync(path.resolve(__dirname,'../apps/perfect-pitch.css'),'utf8');
   const handStyles=styles.slice(styles.indexOf('.hand-fill'),styles.indexOf('.finger-grid')).replace(/var\(--green\)/g,'#2c6350').replace(/var\(--sans\)/g,'Arial');
