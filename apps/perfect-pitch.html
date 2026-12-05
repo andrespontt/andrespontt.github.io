@@ -51,8 +51,10 @@
       <details class="lesson-help"><summary>A little guidance</summary><p>Choose an octave (3, 4 or 5), then a note. Match both to the sound. Easy stays in octave 4; Medium and Hard use all three. In Hard, confirm with Submit guess. The answer appears after 3 misses. Space to listen · 3–5 to choose octave · A–G to answer · Enter to submit in Hard.</p></details>
     </div>
     <div id="readingPanel" class="group mode-panel" hidden>
-      <div class="reading-top"><span id="handLabel">Right hand · Treble clef</span><span>Round <strong id="readRound">1</strong></span></div>
-      <div id="handPicker" class="segmented" hidden><button class="segment active" data-hand="right">Right</button><button class="segment" data-hand="left">Left</button></div>
+      <div class="reading-toolbar">
+        <div class="reading-top"><span id="handLabel">Right hand · Treble clef</span><span>Round <strong id="readRound">1</strong></span></div>
+        <div id="handPicker" class="segmented" hidden><button class="segment active" data-hand="right">Right</button><button class="segment" data-hand="left">Left</button></div>
+      </div>
       <div class="score-paper"><div class="score-caption"><span id="clefCaption">Treble clef · R.H.</span><span>Tap score to listen ♪</span></div><div id="scoreSvg" class="score-wrap" aria-label="Music notation"></div></div>
       <div id="readingPrompt" class="reading-prompt">Choose the note on the keyboard</div>
       <div class="hand-stage"><div id="handIllustration" class="hand-illustration"></div><div class="hand-copy"><div class="eyebrow" id="handName">Right hand</div><strong id="fingerName">Find your finger.</strong><p id="fingerHelp">Match the small number above the note to your hand.</p></div></div>

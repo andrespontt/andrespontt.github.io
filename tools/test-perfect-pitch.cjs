@@ -48,6 +48,9 @@ function solveSingle() {
 }
 assert.equal(d.querySelectorAll('#noteGrid button').length,7,'ear game boots');
 mode('reading');
+assert.equal(d.querySelector('.intro').hidden,true,'reading removes the tall introductory header');
+assert.ok(d.querySelector('.screen').classList.contains('reading-mode'),'reading uses compact layout');
+assert.ok(d.querySelector('.reading-toolbar #handPicker'),'hand picker shares the round toolbar');
 assert.equal(d.querySelectorAll('#readingKeys button').length,12,'compact keyboard actually initializes');
 assert.equal(d.querySelectorAll('#fingers button').length,5);
 assert.equal(d.querySelector('#handPicker').hidden,false,'left hand reachable on easy');
@@ -89,6 +92,7 @@ for (const hand of ['right','left']) {
   }
 }
 mode('duet');
+assert.equal(d.querySelector('.intro').hidden,true,'both-hand practice also removes the tall header');
 assert.equal(d.querySelectorAll('.score-play-target').length,2,'each staff has its own target');
 verifyScorePlayback('right');verifyScorePlayback('left',true);
 answer('right'); click('#checkReading'); assert.match(d.querySelector('#readFeedback').textContent,/each hand/);
@@ -97,6 +101,8 @@ answer('left'); assert.equal(JSON.stringify(read('readChoice.right')),rightSelec
 click('#checkReading'); assert.ok(d.querySelector('#readFeedback').classList.contains('good'));
 assert.equal(d.querySelector('#scoreSvg svg').getAttribute('height'),'270');
 mode('pitch'); assert.equal(timers.size,0,'mode change cancels advance');
+assert.equal(d.querySelector('.intro').hidden,false,'ear training restores its introduction');
+assert.equal(d.querySelector('.screen').classList.contains('reading-mode'),false,'compact layout clears when leaving reading');
 assert.equal(d.querySelector('#pitchPanel').hidden,false);
 const key=read('current.note');
 d.dispatchEvent(new w.KeyboardEvent('keydown',{key,bubbles:true}));

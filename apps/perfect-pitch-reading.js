@@ -214,6 +214,8 @@ function checkReading() {
 document.querySelectorAll('.mode-switch button').forEach(button => button.addEventListener('click', () => {
   clearTimeout(pitchTimer); clearTimeout(readingTimer); stopTone();
   activeMode = button.dataset.mode;
+  document.querySelector('.screen').classList.toggle('reading-mode',activeMode !== 'pitch');
+  document.querySelector('.intro').hidden = activeMode !== 'pitch';
   readEl('practiceTitle').textContent = activeMode === 'pitch' ? 'Find your note.' : activeMode === 'duet' ? 'Bring it together.' : 'Read. Reach. Play.';
   readEl('practiceSubtitle').textContent = activeMode === 'pitch' ? 'Listen closely. Let your ear lead the way.' : activeMode === 'duet' ? 'Two hands, one little moment of harmony.' : 'From the page to your fingertips, one note at a time.';
   document.querySelectorAll('.mode-switch button').forEach(item => {

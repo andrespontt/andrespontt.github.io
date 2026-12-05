@@ -112,4 +112,16 @@ button:focus-visible,a:focus-visible { outline:3px solid #a27635; outline-offset
 @keyframes soundpulse { 35% { box-shadow:0 0 0 14px #bed0ab55; } 100% { box-shadow:0 0 0 28px #bed0ab00; } }
 @media(min-width:760px) { .screen { padding-top:38px; }.group { padding:28px; }.intro { margin-top:34px; }.sound-orbit { width:150px;height:150px; } }
 @media(max-width:370px) { .screen { padding-left:14px;padding-right:14px; }.group { padding:16px;gap:14px; }.mode-switch button { font-size:11px; }.mode-switch button span { margin-right:2px; }.intro { margin-top:20px; }.subtitle-stats { gap:16px; }.hand-stage { gap:10px; }.hand-copy strong { font-size:19px; } }
+.reading-toolbar { display:flex;align-items:center;justify-content:space-between;gap:10px; }
+.reading-toolbar .reading-top { flex-direction:column;align-items:flex-start;gap:4px; }
+.reading-toolbar .segmented { width:160px;flex-shrink:0; }
+.reading-toolbar .segment { min-height:40px; }
+/* Keep practice above the fold: no promotional header in reading modes. */
+.screen.reading-mode { padding-top:max(10px,env(safe-area-inset-top)); }
+.reading-mode .brand-caption,.reading-mode .brand-mark,.reading-mode .footer-note { display:none; }
+.reading-mode .large-title { font-size:18px; }
+.reading-mode .mode-switch { margin-top:6px;margin-bottom:10px; }
+.reading-mode .group { padding:16px;gap:12px; }
+.reading-mode .hand-illustration { height:108px;width:115px; }
+.reading-mode .reading-prompt { position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap; }
 @media(prefers-reduced-motion:reduce) { *,*::before,*::after { animation:none!important;transition:none!important; } }
