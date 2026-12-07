@@ -6,7 +6,7 @@
   <title>🎧 Perfect Pitch - Andres Pontt</title>
   <meta name="description" content="A little piano practice, every day. Train your ear, read music, and learn right- and left-hand fingering.">
   <meta name="theme-color" content="#c5c6b9">
-  <link rel="stylesheet" href="perfect-pitch.css">
+  <link rel="stylesheet" href="perfect-pitch.css?v=20261207-touch">
 <!-- Cloudflare Web Analytics -->
 <script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "5d5f9cafacb64867a0d0b21c7e747d44"}'></script>
 <!-- End Cloudflare Web Analytics -->
@@ -301,6 +301,15 @@
     function nextRound(){ pickNote(); playCurrent(); updateHud(); }
 
     // ===== Events =====
+    // Suppress native text selection/copy menus without cancelling touch or
+    // pointer events, so taps, scrolling, audio and native buttons still work.
+    const gameTouchSurface = 'button,.note-grid,.piano,.score-paper,.hand-stage,.touch-hand';
+    function preventGameTextSelection(event){
+      const target = event.target instanceof Element ? event.target : event.target?.parentElement;
+      if(target?.closest(gameTouchSurface)) event.preventDefault();
+    }
+    document.addEventListener('selectstart',preventGameTextSelection);
+    document.addEventListener('contextmenu',preventGameTextSelection);
     els.play.addEventListener('click', ()=>{ ensureCtx(); playCurrent(); });
     els.next.addEventListener('click', ()=>{ nextRound(); });
     els.refA.addEventListener('click', playRefA);

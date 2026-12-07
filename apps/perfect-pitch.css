@@ -4,6 +4,12 @@
 * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
 body { margin:0; background:radial-gradient(ellipse at 50% 0,#d0d1c3 0,transparent 65%),var(--bg); color:var(--ink); font:14px var(--sans); min-height:100dvh; }
 button,input,a { touch-action:manipulation; }
+/* Safari can select button/SVG text during repeated taps or a long press. */
+button,button *,.note-grid,.note-grid *,.piano,.piano *,.score-paper,.score-paper *,.hand-stage,.hand-stage *,.touch-hand,.touch-hand * {
+  -webkit-user-select:none;
+  user-select:none;
+  -webkit-touch-callout:none;
+}
 button,input,select { font:inherit; color:inherit; }
 button { cursor:pointer; }
 button:disabled { cursor:default; opacity:.45; }

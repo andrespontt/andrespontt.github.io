@@ -34,6 +34,32 @@ for (const match of source.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)) {
 evaluate(fs.readFileSync(path.resolve(__dirname, '../apps/perfect-pitch-reading.js'), 'utf8'));
 const click = selector => { const el=d.querySelector(selector); assert.ok(el, selector);if(el.click)el.click();else el.dispatchEvent(new w.MouseEvent('click',{bubbles:true})); };
 const read = expression => evaluate(expression);
+function verifySelectionProtection(selector) {
+  const element=d.querySelector(selector);assert.ok(element,selector);
+  for(const type of ['selectstart','contextmenu']) {
+    const event=new w.Event(type,{bubbles:true,cancelable:true});
+    element.dispatchEvent(event);
+    assert.equal(event.defaultPrevented,true,`${type} blocked on ${selector}`);
+  }
+  for(const type of ['pointerdown','touchstart','touchmove']) {
+    const event=new w.Event(type,{bubbles:true,cancelable:true});
+    element.dispatchEvent(event);
+    assert.equal(event.defaultPrevented,false,`${type} remains native on ${selector}`);
+  }
+}
+verifySelectionProtection('#noteGrid .note-btn');
+verifySelectionProtection('#noteGrid .accidental');
+verifySelectionProtection('#play svg path');
+for(const type of ['selectstart','contextmenu']) {
+  const event=new w.Event(type,{bubbles:true,cancelable:true});
+  d.querySelector('#volumeNumber').dispatchEvent(event);
+  assert.equal(event.defaultPrevented,false,'volume text field remains editable');
+}
+const css=fs.readFileSync(path.resolve(__dirname,'../apps/perfect-pitch.css'),'utf8');
+const touchStyle=css.slice(css.indexOf('button,button *'),css.indexOf('button,input,select'));
+assert.match(touchStyle,/-webkit-user-select\s*:\s*none/,'Safari text selection disabled');
+assert.match(touchStyle,/-webkit-touch-callout\s*:\s*none/,'Safari copy menu disabled');
+assert.match(d.querySelector('link[rel="stylesheet"]').getAttribute('href'),/\?v=/,'stylesheet update bypasses old asset URL');
 function mode(name) { click(`[data-mode="${name}"]`); }
 function answer(hand, correct=true) {
   if(read('selectedHand') !== hand) click(`[data-hand="${hand}"]`);
@@ -66,6 +92,9 @@ assert.equal(d.querySelectorAll('#fingers button').length,5);
 assert.equal(d.querySelector('#handPicker').hidden,false,'left hand reachable on easy');
 assert.equal(read('scoreReady'),true,'real VexFlow renderer succeeds');
 assert.ok(d.querySelector('#scoreSvg svg path'),'real notation glyphs generated');
+verifySelectionProtection('#readingKeys .piano-key');
+verifySelectionProtection('#fingers button small');
+verifySelectionProtection('#scoreSvg .score-play-target');
 assert.equal(d.querySelector('#readRound').textContent,'1');
 const standardHz = {C3:130.812783,D3:146.832384,E3:164.813778,F3:174.614116,G3:195.997718,C4:261.625565,D4:293.664768,E4:329.627557,F4:349.228231,G4:391.995436};
 function verifyScorePlayback(hand, keyboard=false, tuning=440) {
@@ -291,6 +320,7 @@ assert.equal(runtimeErrors.length,0,'no uncaught app errors');
 assert.ok(!source.includes('checkGuess();\n        if'),'no duplicate keyboard scoring');
 console.log('PASS: 200 single-hand rounds; both-hand completion and answer retention; real VexFlow SVG and R.H./L.H. finger annotations; four score widths; wrong/incomplete answers; third-miss solutions in all modes; correct hand/finger/key illustration; solution dismissal; timer cancellation; pitch keyboard scoring; missing-library fallback.');
 console.log('Limit: jsdom checks DOM and SVG output. Browser layout, touch behavior and audible audio are not verified.');
+console.log('PASS: selection/context menus suppressed on piano keys, nested finger labels, play icon and score; touch/pointer events and volume text editing remain native; Safari CSS protections and versioned stylesheet present.');
 console.log('PASS: score tap and keyboard playback for both hands, correct oscillator frequencies/octaves, live 432/440 tuning, visual feedback, and no answer side effects.');
 console.log('PASS: three generated octaves (3/4/5) at every difficulty; the same note-name key answers all three; no octave selector or submit button; letter-only labels.');
 console.log('PASS: optional fingering, stored preference, automatic answers in either input order, automatic hand progression, notes-only solutions and correction of wrong fingers without resubmitting correct notes.');
