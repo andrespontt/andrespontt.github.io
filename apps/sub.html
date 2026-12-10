@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#131813">
+  <meta name="description" content="Take the helm of a diesel-electric submarine on a stormy North Atlantic patrol.">
+  <title>SUB · Night Watch</title>
+  <link rel="stylesheet" href="./sub/style.css">
+  <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+</head>
+<body>
+  <main id="watch" data-view="room">
+    <div id="scene" aria-label="Interactive three-dimensional submarine view"></div>
+    <div id="scope-mask" aria-hidden="true"><div class="reticle"><span></span></div></div>
+
+    <header class="masthead">
+      <div class="identity">
+        <a href="./" class="home" aria-label="Back to Apps">‹</a>
+        <div><h1>SUB <em>Night Watch</em></h1><p>NORTH ATLANTIC · 1943</p></div>
+      </div>
+      <nav class="views" aria-label="View">
+        <button data-view="room" aria-pressed="true"><kbd>1</kbd> Control room</button>
+        <button data-view="scope" aria-pressed="false"><kbd>2</kbd> Periscope</button>
+        <button data-view="sea" aria-pressed="false"><kbd>3</kbd> Exterior</button>
+      </nav>
+      <div class="utility">
+        <button id="audio" type="button" aria-pressed="false">Sound off</button>
+        <button id="help" type="button" aria-label="Open patrol instructions">?</button>
+      </div>
+    </header>
+
+    <aside class="orders" aria-label="Patrol objective">
+      <div class="order-label"><i></i> <span id="phase">CONTACT 1 / 3</span></div>
+      <h2 id="objective">Find the drifting lifeboat</h2>
+      <p id="instruction">Match heading to bearing. Dive to 25–65 m and listen within 65 m at 10 kt or less.</p>
+      <div class="fix"><span><b id="bearing">013°</b> BEARING</span><span><b id="distance">205 m</b> RANGE</span></div>
+    </aside>
+
+    <div class="station">
+      <span id="station-name">CONTROL ROOM</span>
+      <span id="station-hint">Drag to look around</span>
+    </div>
+
+    <div class="chart" aria-label="Relative navigation chart">
+      <div><span>PATROL CHART</span><span>N ↑</span></div>
+      <canvas id="chart" width="208" height="158" aria-label="Boat heading and contact positions"></canvas>
+    </div>
+
+    <div class="message" id="message" role="status" hidden></div>
+    <div class="condition" aria-label="Boat condition">
+      <span><i></i> <b id="regime">SURFACED</b></span>
+      <span>HULL <b id="hull">100%</b></span>
+      <span>BATTERY <b id="battery">100%</b></span>
+    </div>
+
+    <section class="helm" aria-label="Submarine controls">
+      <div class="instrument">
+        <div class="instrument-label">HEADING</div>
+        <div class="adjust">
+          <button data-action="left" aria-label="Turn to port"><span>‹</span><kbd>A</kbd></button>
+          <output id="heading">000°</output>
+          <button data-action="right" aria-label="Turn to starboard"><span>›</span><kbd>D</kbd></button>
+        </div>
+      </div>
+      <div class="instrument">
+        <div class="instrument-label">DEPTH <small id="depth-order">SET 0 M</small></div>
+        <div class="adjust">
+          <button data-action="rise" aria-label="Set a shallower depth"><span>↑</span><kbd>Q</kbd></button>
+          <output id="depth">0 <small>m</small></output>
+          <button data-action="dive" aria-label="Set a deeper depth"><span>↓</span><kbd>E</kbd></button>
+        </div>
+      </div>
+      <div class="instrument">
+        <div class="instrument-label">SPEED <small id="speed-order">STOP</small></div>
+        <div class="adjust">
+          <button data-action="slower" aria-label="Reduce throttle"><span>−</span><kbd>S</kbd></button>
+          <output id="speed">0.0 <small>kt</small></output>
+          <button data-action="faster" aria-label="Increase throttle"><span>+</span><kbd>W</kbd></button>
+        </div>
+      </div>
+      <button class="listen" id="listen"><span id="listen-label">Listen</span><kbd>Space</kbd></button>
+    </section>
+
+    <div id="boot" class="boot" role="status">Preparing control room…</div>
+    <dialog id="brief">
+      <div class="order-label">NORTH ATLANTIC · NIGHT WATCH</div>
+      <h2 id="brief-title">Patrol orders</h2>
+      <p id="brief-copy">A freighter went down in the storm. Use your hydrophones to identify three signals, then surface beside the survivors and bring them aboard.</p>
+      <ul id="brief-controls">
+        <li><b>A / D</b> steer. Match your heading to the contact bearing.</li>
+        <li><b>Q / E</b> change ordered depth. Listen at 25–65 m.</li>
+        <li><b>W / S</b> adjust throttle. Listen at 10 kt or less.</li>
+        <li><b>Space</b> listens within 65 m. For pickup, surface within 45 m and slow to 4 kt or less.</li>
+        <li><b>1 / 2 / 3</b> change views. Drag to look or pan the scope, which clears the water at 12 m or less.</li>
+      </ul>
+      <button id="brief-close" autofocus>Return to helm</button>
+    </dialog>
+  </main>
+  <script type="module">
+    import('./sub/game.js').catch(error => {
+      console.error(error);
+      document.querySelector('#boot').textContent = 'The 3D view could not start. Reload with WebGL enabled.';
+    });
+  </script>
+</body>
+</html>
