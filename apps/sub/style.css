@@ -55,6 +55,18 @@ kbd { font: 10px var(--mono); color: var(--muted) }
 .order-label, .fix, .station, .chart > div, .condition, .instrument-label { font: 10px var(--mono); letter-spacing: .12em }
 .order-label { display: flex; align-items: center; gap: 8px; color: var(--brass) }
 .order-label i, .condition i { width: 6px; height: 6px; background: #edb85e; box-shadow: 0 0 8px #f6bc648f; border-radius: 100% }
+.orders summary { cursor: pointer; list-style: none; min-height: 20px }
+.orders summary::-webkit-details-marker { display: none }
+.orders summary::after { content: '+'; margin-left: auto; font: 16px var(--mono) }
+.orders[open] summary::after { content: '−' }
+#phase { color: var(--muted); font-size: 9px; letter-spacing: .035em }
+#watch[data-view="room"]:not(:has(.orders[open])) .chart { display: none }
+#walk-stick { display: none }
+@media (any-pointer: coarse) {
+  #watch[data-view="room"] #walk-stick { display: grid; place-items: center; position: absolute; z-index: 2; bottom: 125px; left: max(20px, env(safe-area-inset-left)); width: 86px; height: 86px; border-radius: 50%; border: 1px solid #e3c59786; background: #18211ab8; touch-action: none; user-select: none }
+  #walk-stick span { width: 34px; height: 34px; border: 1px solid #ead5abbd; background: #a4936e6b; border-radius: 50%; pointer-events: none }
+  #watch[data-view="room"] .station { bottom: 222px }
+}
 .orders h2 { margin: 11px 0 7px; font: 22px/1.05 Georgia, serif }
 .orders p { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.5 }
 .fix { display: flex; flex-wrap: wrap; gap: 4px 15px; margin-top: 13px; padding-top: 10px; border-top: 1px solid var(--line); color: var(--muted); letter-spacing: .035em }
@@ -91,6 +103,9 @@ dialog h2 { font: 32px Georgia, serif; margin: 8px 0 }
 dialog p, dialog li { color: var(--muted); line-height: 1.5; font-size: 14px }
 dialog ul { padding-left: 19px }
 dialog li { margin: 6px 0 }
+.sources { margin: 14px 0; color: var(--muted); font-size: 13px }
+.sources summary { cursor: pointer }
+.sources a { color: var(--brass) }
 dialog button { padding: 8px 13px; border: 1px solid #e2bd79; border-radius: 3px; background: #dcb265; color: #20180d; font-weight: 700 }
 
 @media (max-width: 760px) {

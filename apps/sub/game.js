@@ -23,7 +23,7 @@ const engineOrders = [
 ];
 const depthOrders = [0, 12, 30, 45, 60, 80, 105, 135, 155];
 const views = {
-  room: ['CONTROL ROOM', 'Drag to look around'],
+  room: ['CONTROL ROOM', matchMedia('(any-pointer: coarse)').matches ? 'Thumb pad to walk · Swipe to look' : 'WASD to walk · Drag or J/L to look'],
   scope: ['PERISCOPE', 'Drag to scan the sea'],
   sea: ['EXTERIOR', 'Drag to orbit the boat']
 };
@@ -32,11 +32,11 @@ const clamp = THREE.MathUtils.clamp;
 const wrap = value => (value % 360 + 360) % 360;
 const headingText = value => String(Math.round(wrap(value)) % 360).padStart(3, '0') + '°';
 const newPatrol = () => ({
-  x: 0, z: 0, heading: 0, depth: 0, depthOrder: 0, speed: 0, throttle: 0,
+  x: 0, z: 0, heading: 0, course: 0, turnRate: 0, depth: 0, depthOrder: 0, speed: 0, throttle: 0,
   hull: 100, battery: 100, stage: 0, listening: 0, status: 'patrol'
 });
 const newAngles = () => ({
-  room: { yaw: -.08, pitch: .058 },
+  room: { yaw: 0, pitch: .045 },
   scope: { yaw: 0, pitch: 0 },
   sea: { yaw: .93, pitch: .225 }
 });
@@ -58,6 +58,15 @@ ui.scene.append(renderer.domElement);
 const camera = new THREE.PerspectiveCamera(57, 1, .055, 3000);
 const interior = buildInterior();
 const ocean = buildOcean(contacts[2]);
+const walker = new THREE.Vector3().copy(interior.spawn);
+const walkKeys = new Set();
+const stick = $('#walk-stick');
+const stickInput = new THREE.Vector2();
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+let stickPointer = null;
+let stride = 0;
+let stepBob = 0;
+let scopeWet = false;
 const chart = ui.chart.getContext('2d');
 const focus = new THREE.Vector3();
 
@@ -97,9 +106,10 @@ function showBrief(title, copy, outcome = false) {
   $('#brief-title').textContent = title;
   $('#brief-copy').textContent = copy;
   $('#brief-controls').hidden = outcome;
+  $('#model-sources').hidden = outcome;
   $('#brief-close').textContent = outcome ? 'Start new patrol' : 'Return to helm';
   restartOnClose = outcome;
-  pressed.clear();
+  clearControls();
   if (!ui.brief.open) ui.brief.showModal();
 }
 
@@ -119,8 +129,8 @@ function endPatrol(success) {
 function action(name) {
   if (ui.brief.open || state.status !== 'patrol') return;
   switch (name) {
-    case 'left': state.heading = wrap(state.heading - 3); break;
-    case 'right': state.heading = wrap(state.heading + 3); break;
+    case 'left': state.course = wrap(state.course - 3); break;
+    case 'right': state.course = wrap(state.course + 3); break;
     case 'rise': state.depthOrder = Math.max(0, state.depthOrder - 1); break;
     case 'dive': state.depthOrder = Math.min(depthOrders.length - 1, state.depthOrder + 1); break;
     case 'slower': state.throttle = Math.max(0, state.throttle - 1); break;
@@ -149,17 +159,22 @@ function listen() {
 
 function update(dt) {
   if (state.status !== 'patrol' || ui.brief.open) return;
-  if (pressed.has('left')) state.heading = wrap(state.heading - dt*20);
-  if (pressed.has('right')) state.heading = wrap(state.heading + dt*20);
-  const heading = state.heading*degree;
+  if (pressed.has('left')) state.course = wrap(state.course - dt*20);
+  if (pressed.has('right')) state.course = wrap(state.course + dt*20);
   const orderedDepth = depthOrders[state.depthOrder];
   const powerLimited = state.battery <= 0 && state.depth > 3;
   const targetSpeed = powerLimited ? 0 : Math.min(engineOrders[state.throttle].knots, state.depth > 8 ? 13 : 17);
   const speedDifference = targetSpeed - state.speed;
-  state.speed += Math.sign(speedDifference)*Math.min(Math.abs(speedDifference), dt*(speedDifference > 0 ? 2.4 : 3.8));
-  state.depth += clamp(orderedDepth - state.depth, -dt*6.4, dt*5.8);
-  state.x += Math.sin(heading)*state.speed*dt*2.45;
-  state.z -= Math.cos(heading)*state.speed*dt*2.45;
+  state.speed += Math.sign(speedDifference)*Math.min(Math.abs(speedDifference), dt*(speedDifference > 0 ? .67 : .88));
+  const courseError = wrap(state.course-state.heading+180)-180;
+  const maxTurn = Math.min(2.7, state.speed*.31);
+  state.turnRate = THREE.MathUtils.damp(state.turnRate,clamp(courseError*.74,-maxTurn,maxTurn),1.55,dt);
+  state.heading = wrap(state.heading + state.turnRate*dt);
+  const heading = state.heading*degree;
+  state.depth += clamp(orderedDepth - state.depth, -dt*1.65, dt*1.45);
+  const travel = state.speed*.514444*dt;
+  state.x += Math.sin(heading)*travel;
+  state.z -= Math.cos(heading)*travel;
   if (state.depth > 4) {
     state.battery = Math.max(0,state.battery-dt*(.065+.016*state.speed));
     if (state.battery === 0 && !batteryNotice) {
@@ -244,6 +259,7 @@ function display() {
   write(ui.bearing, headingText(bearing));
   write(ui.distance, Math.round(range)+' m');
   write(ui.heading, headingText(state.heading));
+  write($('#heading-order'), 'SET '+headingText(state.course));
   const depth = Math.round(state.depth)+' <small>m</small>';
   const speed = state.speed.toFixed(1)+' <small>kt</small>';
   if (ui.depth.innerHTML !== depth) ui.depth.innerHTML = depth;
@@ -256,14 +272,17 @@ function display() {
   ui.condition.dataset.danger = state.depth > 105;
   ui.listen.disabled = state.listening > 0;
   write(ui.listenLabel, pickup ? 'Recover' : state.listening > 0 ? 'Listening…' : 'Listen');
-  write(ui.hint, view === 'scope' && state.depth > 12 ? 'Scope submerged · Rise to 12 m' : views[view][1]);
+  write(ui.station, view === 'room' ? interior.location(walker).toUpperCase() : views[view][0]);
+  write(ui.hint, view === 'scope' && scopeWet ? (state.depth > 12 ? 'Scope submerged · Rise to 12 m' : 'Scope awash') : views[view][1]);
   if (!ui.message.hidden && time >= messageUntil) ui.message.hidden = true;
   plot();
 }
 
 function switchView(next) {
+  clearControls();
   view = next;
   ui.watch.dataset.view = next;
+  $('.orders').open = next !== 'room';
   for (const button of document.querySelectorAll('.views button')) {
     button.setAttribute('aria-pressed', String(button.dataset.view === next));
   }
@@ -271,41 +290,65 @@ function switchView(next) {
   display();
 }
 
-function updateCamera() {
+function moveWalker(dt) {
+  if (ui.brief.open) return;
+  const angle = angles.room;
+  angle.yaw += (Number(walkKeys.has('KeyL'))-Number(walkKeys.has('KeyJ')))*dt*1.7;
+  const forward = Number(walkKeys.has('KeyW')) - Number(walkKeys.has('KeyS')) - stickInput.y;
+  const right = Number(walkKeys.has('KeyD')) - Number(walkKeys.has('KeyA')) + stickInput.x;
+  const speed = 1.85*dt / Math.max(1, Math.hypot(forward,right));
+  const s = Math.sin(angle.yaw), c = Math.cos(angle.yaw);
+  const oldX = walker.x, oldZ = walker.z;
+  interior.move(walker,(s*forward+c*right)*speed,(-c*forward+s*right)*speed);
+  const travel = Math.hypot(walker.x-oldX,walker.z-oldZ);
+  stride += travel*6.9;
+  stepBob = THREE.MathUtils.damp(stepBob,travel > .0002 ? .019 : 0,9,dt);
+}
+
+function updateCamera(dt) {
   const angle = angles[view];
   const portrait = camera.aspect < .86;
-  camera.fov = view === 'scope' ? (portrait ? 39 : 29) : portrait ? 73 : 56;
+  camera.fov = view === 'scope' ? (portrait ? 39 : 29) : portrait ? 75 : view === 'room' ? 68 : 55;
   camera.updateProjectionMatrix();
+  const pose = ocean.boatPose(state,time);
   if (view === 'room') {
-    camera.position.set(.02, .47, 4.57);
+    moveWalker(dt);
+    camera.position.copy(walker);
+    if (!reduceMotion.matches) camera.position.y += Math.sin(stride)*stepBob;
     focus.set(Math.sin(angle.yaw)*Math.cos(angle.pitch), -Math.sin(angle.pitch), -Math.cos(angle.yaw)*Math.cos(angle.pitch)).add(camera.position);
-    camera.up.set(Math.sin(time*1.16)*.025*Math.exp(-state.depth*.16), 1, 0).normalize();
+    const sway = reduceMotion.matches ? 0 : .36;
+    camera.up.set(pose.roll*sway,1,-pose.pitch*sway).normalize();
     camera.lookAt(focus);
-    interior.update(state,time);
+    interior.update(state,time,walker);
     renderer.render(interior.scene,camera);
     return;
   }
   const heading = state.heading*degree;
-  const surfaceWave = ocean.waterHeight(state.x,state.z,time);
   const scope = view === 'scope';
-  const under = scope ? state.depth > 12 : state.depth > 8;
+  let under;
   camera.up.set(0,1,0);
   if (scope) {
     const yaw = heading+angle.yaw;
-    const eye = under ? -Math.max(2,state.depth-10) : Math.max(2.65, 4.25-state.depth*.085+surfaceWave*.35);
+    const eye = pose.y + Math.min(13.3,5.2+state.depth*.67);
     camera.position.set(state.x,eye,state.z);
-    focus.set(Math.sin(yaw)*Math.cos(angle.pitch), -Math.sin(angle.pitch)+Math.sin(time*.85)*.009, -Math.cos(yaw)*Math.cos(angle.pitch)).multiplyScalar(100).add(camera.position);
-    camera.up.set(Math.sin(time)*.013,1,0);
+    under = eye < ocean.waterHeight(state.x,state.z,time);
+    scopeWet = under;
+    const tilt = reduceMotion.matches ? 0 : .45*(pose.pitch*Math.cos(angle.yaw) + pose.roll*Math.sin(angle.yaw));
+    focus.set(Math.sin(yaw)*Math.cos(angle.pitch), -Math.sin(angle.pitch)+tilt, -Math.cos(yaw)*Math.cos(angle.pitch)).multiplyScalar(100).add(camera.position);
+    camera.up.set(Math.cos(heading)*pose.roll*.33,1,Math.sin(heading)*pose.roll*.33);
   } else {
-    const distance = portrait ? 37 : 31;
+    const diveFollow = THREE.MathUtils.smoothstep(state.depth,2,17);
+    const distance = portrait ? 94-6*diveFollow : 66-10*diveFollow;
     const orbit = angle.yaw-heading;
-    const targetHeight = under ? -state.depth+.4 : .85-state.depth*.18+surfaceWave*.31;
+    const targetHeight = pose.y+2.3;
     camera.position.set(
       state.x+Math.sin(orbit)*distance*Math.cos(angle.pitch),
-      targetHeight+Math.sin(angle.pitch)*distance,
+      targetHeight+Math.sin(angle.pitch)*distance*(1-diveFollow*.66),
       state.z+Math.cos(orbit)*distance*Math.cos(angle.pitch)
     );
-    camera.position.y = under ? Math.min(-2.5,camera.position.y) : Math.max(3.4,camera.position.y);
+    const surface = ocean.waterHeight(camera.position.x,camera.position.z,time);
+    camera.position.y = THREE.MathUtils.lerp(Math.max(surface+1.3,camera.position.y),camera.position.y,diveFollow);
+    under = camera.position.y < surface;
     focus.set(state.x,targetHeight,state.z);
   }
   camera.lookAt(focus);
@@ -336,14 +379,15 @@ async function toggleAudio() {
       noise.loop = true;
       const filter = context.createBiquadFilter();
       filter.type = 'lowpass';
-      noise.connect(filter).connect(master);
+      const windGain = context.createGain();
+      noise.connect(filter).connect(windGain).connect(master);
       noise.start();
       const engine = context.createOscillator();
       const engineGain = context.createGain();
       engine.type = 'triangle';
       engine.connect(engineGain).connect(master);
       engine.start();
-      audio = { context, master, filter, engine, engineGain };
+      audio = { context, master, filter, windGain, buffer, engine, engineGain, strike: null };
     }
     await audio.context.resume();
     audioOn = !audioOn;
@@ -357,10 +401,35 @@ async function toggleAudio() {
 function mixAudio() {
   if (!audio) return;
   const now = audio.context.currentTime;
+  const seaAir = view !== 'room' && (view === 'scope' ? !scopeWet : state.depth <= 8);
+  const gust = .5 + .5*Math.sin(time*.44+1.8*Math.sin(time*.137));
   audio.master.gain.setTargetAtTime(audioOn ? .17 : 0, now, .12);
-  audio.filter.frequency.setTargetAtTime(state.depth > 12 ? 115 : view === 'room' ? 380 : 1900, now, .17);
+  audio.filter.frequency.setTargetAtTime(seaAir ? 1750+gust*1650 : state.depth > 12 ? 130 : 385, now, .22);
+  audio.windGain.gain.setTargetAtTime(seaAir ? .75+gust*.63 : .44,now,.28);
   audio.engine.frequency.setTargetAtTime(33+state.speed*2.9, now, .22);
   audio.engineGain.gain.setTargetAtTime(view === 'room' ? state.speed*.004+.012 : state.speed*.0016, now, .24);
+  const { strike } = ocean.stormAt(time);
+  if (audio.strike !== null && strike !== audio.strike && audioOn) {
+    const rumble = audio.context.createBufferSource();
+    const low = audio.context.createBiquadFilter();
+    const envelope = audio.context.createGain();
+    const start = now + 1.65;
+    rumble.buffer = audio.buffer;
+    rumble.playbackRate.value = .53;
+    rumble.loop = true;
+    low.type = 'lowpass';
+    low.frequency.value = seaAir ? 230 : 97;
+    envelope.gain.setValueAtTime(.001,start);
+    envelope.gain.exponentialRampToValueAtTime(seaAir ? 2.9 : .95,start+.17);
+    envelope.gain.exponentialRampToValueAtTime(.12,start+1.6);
+    envelope.gain.exponentialRampToValueAtTime(.35,start+2.05);
+    envelope.gain.exponentialRampToValueAtTime(.001,start+4.4);
+    rumble.connect(low).connect(envelope).connect(audio.master);
+    rumble.start(start);
+    rumble.stop(start+4.45);
+    rumble.onended = () => { rumble.disconnect(); low.disconnect(); envelope.disconnect(); };
+  }
+  audio.strike = strike;
 }
 
 function pulse(frequency, duration) {
@@ -378,11 +447,17 @@ function pulse(frequency, duration) {
 
 const keyActions = {
   KeyA:'left', ArrowLeft:'left', KeyD:'right', ArrowRight:'right',
-  KeyQ:'rise', KeyE:'dive', KeyS:'slower', KeyW:'faster', Space:'listen'
+  KeyQ:'rise', KeyE:'dive', KeyS:'slower', ArrowDown:'slower', KeyW:'faster', ArrowUp:'faster', Space:'listen'
 };
+const walkCodes = new Set(['KeyW','KeyA','KeyS','KeyD','KeyJ','KeyL']);
 const keyViews = { Digit1:'room', Digit2:'scope', Digit3:'sea' };
 window.addEventListener('keydown', event => {
   if (event.altKey || event.ctrlKey || event.metaKey || ui.brief.open) return;
+  if (view === 'room' && walkCodes.has(event.code)) {
+    event.preventDefault();
+    walkKeys.add(event.code);
+    return;
+  }
   const name = keyActions[event.code];
   if (name) {
     if (event.code === 'Space' && event.target instanceof Element &&
@@ -396,8 +471,44 @@ window.addEventListener('keydown', event => {
     switchView(keyViews[event.code]);
   }
 });
-window.addEventListener('keyup', event => pressed.delete(keyActions[event.code]));
-window.addEventListener('blur', () => pressed.clear());
+window.addEventListener('keyup', event => {
+  walkKeys.delete(event.code);
+  pressed.delete(keyActions[event.code]);
+});
+
+function resetStick() {
+  stickPointer = null;
+  stickInput.set(0,0);
+  stick.firstElementChild.style.transform = '';
+}
+
+function clearControls() {
+  walkKeys.clear();
+  pressed.clear();
+  resetStick();
+  drag = undefined;
+}
+window.addEventListener('blur', clearControls);
+document.addEventListener('visibilitychange', () => { if (document.hidden) clearControls(); });
+
+function readStick(event) {
+  const rect = stick.getBoundingClientRect();
+  const radius = rect.width*.33;
+  stickInput.set((event.clientX-rect.left-rect.width/2)/radius,(event.clientY-rect.top-rect.height/2)/radius);
+  stickInput.clampLength(0,1);
+  stick.firstElementChild.style.transform = 'translate('+stickInput.x*radius+'px,'+stickInput.y*radius+'px)';
+}
+stick.addEventListener('pointerdown', event => {
+  if (view !== 'room' || stickPointer !== null || ui.brief.open) return;
+  event.preventDefault();
+  stickPointer = event.pointerId;
+  stick.setPointerCapture(event.pointerId);
+  readStick(event);
+});
+stick.addEventListener('pointermove', event => { if (event.pointerId === stickPointer) readStick(event); });
+for (const type of ['lostpointercapture','pointerup','pointercancel']) {
+  stick.addEventListener(type, event => { if (event.pointerId === stickPointer) resetStick(); });
+}
 
 for (const button of document.querySelectorAll('.views button')) {
   button.addEventListener('click', () => switchView(button.dataset.view));
@@ -431,13 +542,15 @@ ui.brief.addEventListener('close', () => {
   batteryNotice = false;
   state = newPatrol();
   angles = newAngles();
+  walker.copy(interior.spawn);
+  stepBob = stride = 0;
   ui.message.hidden = true;
   switchView('room');
 });
 
 let drag;
 ui.scene.addEventListener('pointerdown', event => {
-  if (!event.isPrimary || event.button !== 0) return;
+  if (drag || event.button !== 0 || ui.brief.open) return;
   ui.scene.setPointerCapture(event.pointerId);
   drag = { id: event.pointerId, x: event.clientX, y: event.clientY };
 });
@@ -446,10 +559,9 @@ ui.scene.addEventListener('pointermove', event => {
   const angle = angles[view];
   angle.yaw -= (event.clientX-drag.x)*.0047;
   angle.pitch += (event.clientY-drag.y)*(view === 'sea' ? -.0043 : .0043);
-  if (view === 'room') angle.yaw = clamp(angle.yaw,-1.38,1.38);
-  if (view === 'scope') angle.yaw = ((angle.yaw+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;
+  if (view !== 'sea') angle.yaw = THREE.MathUtils.euclideanModulo(angle.yaw+Math.PI,2*Math.PI)-Math.PI;
   angle.pitch = view === 'sea' ? clamp(angle.pitch,.15,1.14) :
-    view === 'room' ? clamp(angle.pitch,-.69,.81) : clamp(angle.pitch,-.30,.29);
+    view === 'room' ? clamp(angle.pitch,-1.17,1.17) : clamp(angle.pitch,-.30,.29);
   drag.x = event.clientX;
   drag.y = event.clientY;
 });
@@ -458,12 +570,12 @@ ui.scene.addEventListener('lostpointercapture', () => { drag = undefined; });
 let previous = performance.now();
 let lastDisplay = -.2;
 renderer.setAnimationLoop((now) => {
-  const dt = Math.min(.065,Math.max(0,(now-previous)/1000));
+  const dt = Math.min(.25,Math.max(0,(now-previous)/1000));
   previous = now;
-  if (contextLost) return;
+  if (contextLost || document.hidden) return;
   time += dt;
   update(dt);
-  updateCamera();
+  updateCamera(dt);
   if (time-lastDisplay >= .075) {
     lastDisplay = time;
     display();

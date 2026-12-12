@@ -10,7 +10,7 @@ const rubber = new THREE.MeshStandardMaterial({ color: 0x181914, roughness: .98 
 const lamp = new THREE.MeshBasicMaterial({ color: 0xffdc98 });
 const redLamp = new THREE.MeshBasicMaterial({ color: 0xff713d });
 const boxGeometry = new THREE.BoxGeometry();
-const cylinderGeometry = new THREE.CylinderGeometry(1, 1, 1, 28);
+const cylinderGeometry = new THREE.CylinderGeometry(1, 1, 1, 20);
 
 function mesh(parent, geometry, material, x, y, z) {
   const object = new THREE.Mesh(geometry, material);
@@ -67,14 +67,17 @@ function surface(xSize, zSize, base, floor = false) {
     ctx.fillRect(0, 0, width, height);
     for (let i = 0; i < 6600; i++) {
       const shade = random() > .5 ? '228,209,167' : '22,23,19';
-      ctx.fillStyle = 'rgba(' + shade + ',' + (random() * .19) + ')';
-      ctx.fillRect(random() * width, random() * height, 1 + random() * 19, 1 + random() * 5);
+      ctx.fillStyle = 'rgba(' + shade + ',' + (random() * .08) + ')';
+      ctx.fillRect(random() * width, random() * height, 1 + random() * 7, 1 + random() * 2);
     }
-    for (let i = 0; i < 150; i++) {
-      ctx.fillStyle = 'rgba(79,47,31,.065)';
-      ctx.beginPath();
-      ctx.ellipse(random() * width, random() * height, 30 * random(), 85 * random(), .26, 0, Math.PI * 2);
-      ctx.fill();
+    for (let i = 0; i < 90; i++) {
+      const x = random() * width, y = random() * height;
+      const spread = 9 + random() * 51;
+      const patina = ctx.createRadialGradient(x,y,0,x,y,spread);
+      patina.addColorStop(0,'rgba(61,46,33,.078)');
+      patina.addColorStop(1,'rgba(61,46,33,0)');
+      ctx.fillStyle = patina;
+      ctx.fillRect(x-spread,y-spread,spread*2,spread*2);
     }
     if (floor) {
       for (let y = 6; y < height; y += 17) {
@@ -155,6 +158,7 @@ function gauge(parent, x, y, z, radius, name, max) {
     map, roughness: .7, emissive: 0x655334, emissiveIntensity: .13
   }), 0, 0, .062);
   const needle = new THREE.Group();
+  needle.userData.moving = true;
   needle.position.z = .073;
   group.add(needle);
   box(needle, dark, radius * .29, 0, 0, radius * 1.07, radius * .047, .012);
@@ -209,17 +213,17 @@ function chartPaper() {
 export function buildInterior() {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x151b17);
-  scene.fog = new THREE.FogExp2(0x222319, .044);
-  const shellPaint = surface(13, 4, '#9c9a7f');
-  const floorPaint = surface(2, 5, '#554e3d', true);
-  const platePaint = surface(1, 1, '#8b876d');
-  const shell = mesh(scene, new THREE.CylinderGeometry(2.72, 2.72, 18, 56, 1, true), shellPaint, 0, .12, -1.8);
+  scene.fog = new THREE.FogExp2(0x222824, .030);
+  const shellPaint = surface(12, 17, '#888e82');
+  const floorPaint = surface(2, 17, '#494c45', true);
+  const platePaint = surface(2, 2, '#889185');
+  const shell = mesh(scene, new THREE.CylinderGeometry(2.72, 2.72, 32.5, 56, 1, true), shellPaint, 0, .12, -2.65);
   shell.rotation.x = Math.PI / 2;
-  box(scene, floorPaint, 0, -1.28, -1.45, 4.62, .12, 17.2);
+  box(scene, floorPaint, 0, -1.28, -2.65, 4.69, .12, 32.5);
   box(scene, iron, -1.26, -1.2, -1.2, .049, .045, 16.1);
   box(scene, iron, 1.26, -1.2, -1.2, .049, .045, 16.1);
 
-  for (const z of [-9.4, -6.75, -4.85, -2.75, -.58, 1.62, 3.72, 5.8]) {
+  for (const z of [-18.65, -16.75, -14.65, -12.55, -10.45, -8.36, -6.26, -4.16, -2.06, .04, 2.14, 4.24, 6.34, 8.44, 10.54, 12.64]) {
     torus(scene, iron, 0, .12, z, 2.64, .092);
     torus(scene, bronze, 0, .12, z + .055, 2.56, .014);
     for (let i = 0; i < 38; i++) {
@@ -240,44 +244,9 @@ export function buildInterior() {
       box(scene, dark, sign * 2.29, 1.51, z, .23, .14, .12);
     }
   }
-  for (const z of [1.8, -2.65, -5.72, -8.05]) {
-    box(scene, iron, -.44, 2.59, z, .78, .16, .27);
-    box(scene, lamp, -.44, 2.49, z, .68, .06, .18);
-    const light = new THREE.PointLight(0xffc68b, 23, 11, 2);
-    light.position.set(-.44, 2.38, z);
-    scene.add(light);
-  }
-
-  // Offset watertight door and its heavy flange dominate the forward bulkhead.
-  cylinder(scene, platePaint, 0, .12, -5.8, 2.67, .14, 'z');
-  cylinder(scene, dark, .38, -.08, -5.7, 1.135, .1, 'z');
-  cylinder(scene, iron, .38, -.08, -5.61, 1.015, .13, 'z');
-  torus(scene, iron, .38, -.08, -5.47, 1.11, .103);
-  torus(scene, bronze, .38, -.08, -5.39, 1.05, .021);
-  for (let i = 0; i < 24; i++) {
-    const angle = i * Math.PI / 12;
-    cylinder(scene, bronze, .38 + 1.115 * Math.cos(angle), -.08 + 1.115 * Math.sin(angle), -5.365, .04, .05, 'z');
-  }
-  for (const y of [-.64, .52]) {
-    box(scene, dark, 1.08, y, -5.43, .72, .14, .16);
-    cylinder(scene, bronze, 1.29, y, -5.28, .07, .17);
-  }
-  box(scene, dark, .22, -.08, -5.47, .96, .12, .15);
-  const hatchWheel = wheel(scene, .29, -.02, -5.2, .34, bronze);
-  label(scene, .38, 1.46, -5.69, 'CONTROL  /  FORWARD', 1.22, .20);
-  label(scene, -.97, -.48, -5.69, 'VENT', .42, .12);
-  cylinder(scene, red, -.94, .37, -5.63, .16, .53);
-  cylinder(scene, bronze, -.94, .67, -5.6, .082, .10);
-  const statusLamp = new THREE.PointLight(0xf65027, 9, 5.6, 2);
-  statusLamp.position.set(.91, 1.97, -4.96);
-  scene.add(statusLamp);
-  cylinder(scene, dark, .91, 1.96, -5.53, .19, .23, 'z');
-  cylinder(scene, redLamp, .91, 1.96, -5.395, .11, .1, 'z');
-  for (let i = 0; i < 4; i++) box(scene, dark, .91, 1.88 + i * .052, -5.32, .19, .015, .025);
-
   // Periscope well, geared column, and eyepiece.
   const scope = new THREE.Group();
-  scope.position.set(.55, 0, -1.25);
+  scope.position.set(.84, 0, -1.25);
   scene.add(scope);
   cylinder(scope, dark, 0, -1.15, 0, .47, .16);
   cylinder(scope, iron, 0, -.91, 0, .31, .49);
@@ -387,20 +356,417 @@ export function buildInterior() {
     cylinder(scene, bronze, sign * 2.20, .67, 2.91, .061, .16);
   }
   pipe(scene, rubber, .031, [[2.08, 1.34, 3.7], [2.1, 1.28, 1.55], [1.94, 1.17, .56], [1.95, .79, .42]]);
-  const ambient = new THREE.HemisphereLight(0xe6d4af, 0x4d4232, 1.5);
-  scene.add(ambient);
-  const fill = new THREE.PointLight(0xbac4b4, 12, 10, 2);
-  fill.position.set(.2, 1.35, 4.0);
-  scene.add(fill);
 
-  function update(state, time) {
+  const obstacles = [];
+  const addObstacle = (x, z, width, length) => obstacles.push({
+    left: x - width / 2, right: x + width / 2, forward: z - length / 2, aft: z + length / 2
+  });
+  const fixedBox = (material, x, y, z, width, height, length) => {
+    addObstacle(x, z, width, length);
+    return box(scene, material, x, y, z, width, height, length);
+  };
+  addObstacle(.84, -.98, 1.12, 1.65);
+  addObstacle(-1.60, -.12, 1.30, 1.98);
+  addObstacle(-1.55, -2.44, 1.42, .93);
+  addObstacle(1.83, -3.32, 1.07, 1.34);
+  addObstacle(2.0, -.04, 1.12, 2.10);
+  addObstacle(-2.19, 2.42, .32, 3.15);
+  addObstacle(2.20, 2.91, .46, .46);
+
+  // Woodwork, enamel, glass and linen give the living spaces a different finish.
+  const grain = art(512, 512, (ctx, w, h) => {
+    const random = seeded(9411);
+    const pixels = ctx.createImageData(w,h);
+    const boards = Array.from({length: 4}, () => ({
+      center: 22 + random()*83, height: random()*h, tone: random()*9, phase: random()*7
+    }));
+    for (let y=0; y<h; y++) {
+      for (let x=0; x<w; x++) {
+        const plankX = x % 128;
+        const board = boards[Math.floor(x/128)];
+        const bend = Math.sin(y*.011 + board.phase)*2.7;
+        const radius = Math.hypot(plankX-board.center+bend, (y-board.height)*.16);
+        const rings = Math.sin(radius*.97 + .54*Math.sin(radius*.30));
+        const pores = Math.sin(plankX*2.48 + bend*.9 + rings*.85);
+        const seam = plankX === 0 ? -26 : plankX === 1 ? 8 : 0;
+        const value = board.tone + rings*4.2 + pores*2.6 + random()*4 + seam;
+        const i = (y*w+x)*4;
+        pixels.data[i] = 108+value;
+        pixels.data[i+1] = 77+value*.85;
+        pixels.data[i+2] = 55+value*.67;
+        pixels.data[i+3] = 255;
+      }
+    }
+    ctx.putImageData(pixels,0,0);
+  });
+  const wood = new THREE.MeshStandardMaterial({map: grain, roughness: .74});
+  const olive = new THREE.MeshStandardMaterial({color: 0x485951, metalness: .18, roughness: .66});
+  const linen = new THREE.MeshStandardMaterial({color: 0xc3bc9e, roughness: 1});
+  const fabric = new THREE.MeshStandardMaterial({color: 0x58634f, roughness: 1, side: THREE.DoubleSide});
+  const navy = new THREE.MeshStandardMaterial({color: 0x283e46, roughness: .92});
+  const burgundy = new THREE.MeshStandardMaterial({color: 0x713b30, roughness: .8});
+  const glass = new THREE.MeshStandardMaterial({color: 0x859899, roughness: .19, metalness: .45});
+  const steel = new THREE.MeshStandardMaterial({color: 0x7e837a, roughness: .45, metalness: .53});
+  const chartMaterial = new THREE.MeshStandardMaterial({map: chartPaper(), roughness: .97});
+  const fixtures = [];
+  function lightAt(x, y, z, color, power, range) {
+    fixtures.push({x, y, z, color, power, range});
+  }
+  function cageLight(x, y, z, color, power, range) {
+    cylinder(scene, iron, x, y+.07, z, .17, .09);
+    const globe = mesh(scene, new THREE.SphereGeometry(.118, 16, 10), lamp, x, y-.02, z);
+    globe.scale.y = 1.25;
+    for (let i = 0; i < 4; i++) {
+      const a = i * Math.PI / 2;
+      cylinder(scene, dark, x+.13*Math.cos(a), y-.022, z+.13*Math.sin(a), .010, .20);
+    }
+    cylinder(scene, bronze, x, y-.128, z, .134, .019);
+    lightAt(x, y-.20, z, color, power, range);
+  }
+
+  // Hatchway shape includes an actual opening. The lid is dogged back against the bulkhead.
+  function openHatch(z, foreTitle, aftTitle) {
+    const panel = new THREE.Shape();
+    panel.absarc(0,.12,2.68,0,Math.PI*2,false);
+    const opening = new THREE.Path();
+    opening.absellipse(0,-.07,.95,1.25,0,Math.PI*2,true,0);
+    panel.holes.push(opening);
+    mesh(scene, new THREE.ExtrudeGeometry(panel,{depth:.14,bevelEnabled:false,curveSegments:44}),
+      platePaint, 0, 0, z-.07);
+    for (const side of [-1,1]) {
+      const rim = torus(scene, iron, 0,-.07,z+side*.085,1,.074);
+      rim.scale.set(.99,1.28,1);
+      for (let i=0; i<22; i++) {
+        const angle = i/22*Math.PI*2;
+        cylinder(scene, bronze, 1.015*Math.cos(angle), -.07+1.33*Math.sin(angle),
+          z+side*.126,.033,.04,'z');
+      }
+      const plaque = label(scene,0,1.52,z+side*.09,side>0?foreTitle:aftTitle,1.72,.22);
+      if (side<0) plaque.rotation.y = Math.PI;
+      addObstacle(side*1.70,z,1.84,.19);
+    }
+    const lid = new THREE.Group();
+    lid.position.set(1.32,-.07,z+.77);
+    lid.rotation.y = 1.06;
+    scene.add(lid);
+    const slab = cylinder(lid, iron,0,0,0,.88,.10,'z');
+    slab.scale.z *= 1.33;
+    const gasket = torus(lid,dark,0,0,.067,.81,.038);
+    gasket.scale.y=1.36;
+    wheel(lid,0,0,.19,.28,bronze);
+    addObstacle(1.33,z+.77,.95,1.50);
+  }
+  openHatch(-5.65,'CAPTAIN  /  FORWARD','CONTROL ROOM');
+  openHatch(5.48,'CONTROL ROOM','DIESEL ROOM');
+  cylinder(scene, platePaint, 0,.12,-18.70,2.69,.16,'z');
+  cylinder(scene, platePaint, 0,.12,13.32,2.69,.16,'z');
+  label(scene,0,1.26,-18.60,'FORWARD BERTHING',1.49,.20);
+
+  // Upper trunks, ladder and flanged pipe banks keep the control room densely fitted.
+  cylinder(scene,olive,-1.31,2.15,-2.56,.145,29.4,'z');
+  cylinder(scene,iron,1.12,2.39,-2.56,.13,29.4,'z');
+  for (let z = -17.0; z <= 12.1; z += 2.07) {
+    cylinder(scene,steel,-1.31,2.15,z,.17,.055,'z');
+    cylinder(scene,olive,1.12,2.39,z,.165,.075,'z');
+  }
+  for (const x of [.80,1.28]) cylinder(scene,iron,x,.67,1.12,.043,3.42);
+  for (let i=0; i<10; i++) cylinder(scene,bronze,1.04,-.83+i*.30,1.12,.032,.51,'x');
+  addObstacle(1.04,1.12,.64,.19);
+  cylinder(scene,dark,1.05,2.34,1.12,.51,.18);
+  cylinder(scene,olive,1.05,2.23,1.12,.42,.035);
+  for (let i=0; i<5; i++) {
+    const x= -1.73+i*.165;
+    pipe(scene, i%2?steel:copper,.043,[[x,-.98,-4.07],[x,.6,-4.07],[x,.96,-4.16],[x,1.0,-4.90]]);
+    cylinder(scene,bronze,x,-.14,-4.07,.082,.12);
+  }
+  for (const z of [-3.28,-.35,3.55]) cageLight(-.20,2.46,z,0xffddaa,19,8);
+  for (const z of [-15.25,-11.56,-7.16,8.48,11.42]) cageLight(.23,2.26,z,0xe1dfbd,17,8);
+  lightAt(-1.53,.24,-.65,0xffd6a0,3.4,3.2);
+  scene.remove(tableLight);
+
+  // Commander's curtained cabin is off the port side, opposite the radio equipment.
+  const cabinSide = -.60;
+  fixedBox(wood,-1.43,.06,-6.44,1.66,2.58,.10);
+  fixedBox(wood,-1.43,.06,-10.97,1.66,2.58,.10);
+  fixedBox(wood,cabinSide,.03,-6.91,.09,2.49,.96);
+  fixedBox(wood,cabinSide,.03,-10.11,.09,2.49,1.69);
+  fixedBox(wood,-2.27,.01,-8.70,.09,2.47,4.54);
+  box(scene, wood,-1.43,1.36,-8.70,1.72,.10,4.55);
+  box(scene, wood,-1.42,-1.218,-8.70,1.72,.02,4.54);
+  box(scene, bronze,cabinSide,1.18,-8.32,.075,.06,1.89);
+  box(scene, dark,cabinSide,1.32,-8.68,.12,.12,4.59);
+  label(scene,-1.45,.69,-6.383,'CAPTAIN’S QUARTERS',1.41,.195);
+  const doorPlate=label(scene,-.539,.57,-7.07,'KOMMANDANT',.72,.135);
+  doorPlate.rotation.y = Math.PI / 2;
+  cylinder(scene,bronze,cabinSide,1.09,-8.36,.022,1.93,'z');
+  for (const hand of [-1,1]) {
+    const drape = new THREE.PlaneGeometry(.37,2.22,24,12);
+    const verts = drape.attributes.position;
+    for (let i=0;i<verts.count;i++) {
+      const u=verts.getX(i), v=verts.getY(i);
+      const tie=Math.exp(-Math.pow((v-.04)/.32,2));
+      verts.setXYZ(i,u*(1-.44*tie) + hand*.066*tie, v,
+        Math.sin(u*96)*(.028 + .014*(1-tie))+.022*(1-v*v));
+    }
+    drape.computeVertexNormals();
+    const curtain=mesh(scene,drape,fabric,cabinSide+.025,-.04,-8.32+hand*.76);
+    curtain.rotation.y=Math.PI/2;
+    for (let i=0;i<4;i++) {
+      const eye=torus(scene,bronze,cabinSide,1.08,-8.32+hand*.76+(i-1.5)*.085,.045,.009);
+      eye.rotation.y=Math.PI/2;
+    }
+  }
+  // Mattress, pillow and folded wool blanket have rounded, compressed edges.
+  const cushionGeometry=new THREE.SphereGeometry(1,24,14);
+  const points=cushionGeometry.attributes.position;
+  for(let i=0;i<points.count;i++) {
+    const soften = value => Math.sign(value)*Math.pow(Math.abs(value),.34);
+    points.setXYZ(i,soften(points.getX(i)),soften(points.getY(i)),soften(points.getZ(i)));
+  }
+  cushionGeometry.computeVertexNormals();
+  function cushion(x,y,z,width,height,length,material) {
+    const piece=mesh(scene,cushionGeometry,material,x,y,z);
+    piece.scale.set(width/2,height/2,length/2);
+    return piece;
+  }
+  function berth(x,y,z,blanket) {
+    box(scene,wood,x,y-.13,z,.83,.16,2.17);
+    cushion(x,y,z,.80,.18,2.13,linen);
+    cushion(x,y+.103,z+.34,.82,.091,1.43,blanket);
+    cushion(x,y+.105,z-.70,.70,.14,.51,linen).rotation.y=.07;
+    box(scene,linen,x,y+.162,z-.235,.78,.026,.105);
+  }
+  berth(-1.79,-.44,-8.31,navy);
+  fixedBox(wood,-1.80,-.90,-8.31,.82,.64,2.17);
+  const cabinDesk=fixedBox(wood,-1.41,-.37,-10.41,1.57,.105,.76);
+  box(scene,wood,-2.05,-.81,-10.40,.27,.81,.63);
+  box(scene,wood,-.82,-.81,-10.40,.16,.81,.63);
+  box(scene,wood,-1.44,-.51,-10.39,.97,.17,.62);
+  box(scene,bronze,-1.44,-.50,-10.063,.16,.026,.035);
+  for (const x of [-1.50,-1.38]) cylinder(scene,bronze,x,-.50,-10.077,.018,.042,'z');
+  const deskChart=mesh(scene,new THREE.PlaneGeometry(.84,.58),chartMaterial,
+    cabinDesk.position.x-.015,-.311,-10.39);
+  deskChart.rotation.set(-Math.PI/2,0,.06);
+  box(scene,burgundy,-.83,-.28,-10.43,.25,.06,.32).rotation.y=.13;
+  const journal = label(scene,-.83,-.247,-10.43,'K.T.B.',.155,.055,{background:'#67382e',ink:'#ead399'});
+  journal.rotation.set(-Math.PI/2,0,.13);
+  cylinder(scene,bronze,-1.15,-.297,-10.29,.009,.17,'z').rotation.z=.28;
+  cylinder(scene,ivory,-1.94,-.22,-10.39,.065,.15);
+  torus(scene,ivory,-1.87,-.22,-10.39,.045,.012);
+  box(scene,wood,-1.44,.53,-10.81,1.38,.06,.23);
+  for (let i=0;i<8;i++) {
+    const h=.19+(i%3)*.035;
+    const cover = [navy,burgundy,olive,wood][i%4];
+    box(scene,cover,-1.99+i*.092,.56+h/2,-10.77,.078,h,.18).rotation.z=i===7?-.13:0;
+    box(scene,bronze,-1.99+i*.092,.63,-10.670,.058,.009,.008);
+  }
+  // Small engraved ship print above the berth.
+  const printMaterial = new THREE.MeshStandardMaterial({map: art(384,224,(ctx,w,h)=>{
+    ctx.fillStyle='#c8bea1';ctx.fillRect(0,0,w,h);
+    ctx.fillStyle='#839695';ctx.fillRect(15,14,w-30,h-28);
+    ctx.fillStyle='#52696a';ctx.fillRect(15,116,w-30,h-130);
+    ctx.strokeStyle='#3b5052';ctx.lineWidth=3;
+    ctx.beginPath();ctx.moveTo(167,137);ctx.lineTo(245,137);ctx.lineTo(224,149);ctx.lineTo(179,149);ctx.closePath();ctx.fill();
+    ctx.beginPath();ctx.moveTo(205,136);ctx.lineTo(205,54);ctx.stroke();
+    ctx.fillStyle='#d9cfb3';ctx.beginPath();ctx.moveTo(199,65);ctx.lineTo(199,129);ctx.lineTo(161,129);ctx.closePath();ctx.fill();
+    ctx.beginPath();ctx.moveTo(210,72);ctx.lineTo(210,127);ctx.lineTo(237,127);ctx.closePath();ctx.fill();
+  }),roughness:.87});
+  const frame=box(scene,wood,-2.21,.45,-8.40,.063,.45,.71);
+  mesh(scene,new THREE.PlaneGeometry(.65,.39),printMaterial,frame.position.x+.034,.45,-8.40).rotation.y=Math.PI/2;
+  const clockFace=art(192,192,(ctx,w,h)=>{
+    ctx.fillStyle='#ddd4b4';ctx.fillRect(0,0,w,h);
+    ctx.translate(w/2,h/2);ctx.strokeStyle='#30332d';ctx.fillStyle='#30332d';
+    ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='bold 17px Georgia';
+    for(let n=0;n<60;n++){
+      const angle=n*Math.PI/30;
+      const sx=Math.sin(angle),sy=-Math.cos(angle);
+      ctx.lineWidth=n%5===0?3:1;
+      ctx.beginPath();ctx.moveTo(sx*87,sy*87);ctx.lineTo(sx*(n%5===0?79:84),sy*(n%5===0?79:84));ctx.stroke();
+      if(n%5===0)ctx.fillText(String(n===0?12:n/5),sx*66,sy*66);
+    }
+    ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(-38,-15);ctx.lineTo(0,0);ctx.lineTo(34,-48);ctx.stroke();
+  });
+  cylinder(scene,bronze,-.90,.27,-10.88,.132,.061,'z');
+  mesh(scene,new THREE.CircleGeometry(.116,40),new THREE.MeshStandardMaterial({map:clockFace,roughness:.7}),
+    -.90,.27,-10.844);
+  cylinder(scene,bronze,-1.31,.83,-10.82,.095,.08,'z');
+  cylinder(scene,bronze,-1.31,.87,-10.75,.025,.19,'z');
+  mesh(scene,new THREE.CylinderGeometry(.072,.142,.14,24),olive,-1.31,.83,-10.65);
+  cylinder(scene,lamp,-1.31,.754,-10.65,.109,.012);
+  lightAt(-1.32,.63,-10.47,0xffcf91,2.8,4.2);
+  lightAt(-1.86,.59,-7.57,0xffc890,3.5,3.5);
+
+  // Radio opposite the cabin, with two receiver dials, phones, keys and vented chassis.
+  const radio = new THREE.Group();
+  radio.position.set(1.86,0,-8.02);
+  radio.rotation.y = -Math.PI/2;
+  scene.add(radio);
+  addObstacle(1.9,-8.21,1.03,3.2);
+  box(radio,wood,0,-.49,.03,2.65,.13,1.04);
+  for (const x of [-.78,.42]) {
+    box(radio,iron,x,-.06,.0,1.05,.64,.58);
+    box(radio,olive,x,-.04,.30,.97,.55,.03);
+    box(radio,ivory,x,.065,.33,.47,.107,.025);
+    for (let i=0;i<17;i++) box(radio,dark,x-.191+i*.024,.07,.348,.007,i%4?.034:.065,.01);
+    for (const offset of [-.34,-.17,.17,.34]) cylinder(radio,dark,x+offset,-.17,.348,.043,.06,'z');
+    for (let i=0;i<6;i++) box(radio,dark,x-.18+i*.072,.275,.00,.036,.012,.34);
+  }
+  label(radio,0,.52,.15,'FUNKRAUM',1.00,.17);
+  for (const x of [-.15,.16]) cylinder(radio,bronze,x,-.62,.28,.022, .20,'z');
+  box(radio,dark,.79,-.39,.39,.23,.06,.19);
+  box(radio,bronze,.79,-.34,.40,.04,.037,.18);
+  const phoneBand = torus(radio, dark,-1.19,.34,.24,.133,.016);
+  phoneBand.scale.y=1.26;
+  for (const x of [-1.30,-1.082]) cylinder(radio,rubber,x,.26,.24,.058,.074,'x');
+  cageLight(1.50,1.33,-8.08,0xcddcdd,5.4,4.6);
+
+  // Fore berthing racks flank a traversable center passage.
+  for (const x of [-1.53,1.53]) {
+    fixedBox(olive,x,-1.00,-15.21,1.02,.40,4.98);
+    for (const z of [-13.94,-16.34]) {
+      for (const y of [-.59,.33]) {
+        berth(x,y,z,x>0?fabric:navy);
+        const edge=x-Math.sign(x)*.422;
+        cylinder(scene,steel,edge,y-.09,z,.027,2.16,'z');
+        cylinder(scene,steel,edge,y+.17,z+.53,.019,.82,'z');
+        for (const end of [-.92,.92]) cylinder(scene,iron,edge,y+.12,z+end,.021,.36);
+      }
+      for (const end of [-1.10,1.10]) cylinder(scene,iron,x+Math.sign(x)*.38,-.03,z+end,.034,2.44);
+    }
+    for (let i=0; i<5; i++) {
+      box(scene,olive,x,.99,-12.99-i*.98,.78,.70,.92);
+      box(scene,dark,x-Math.sign(x)*.40,.9,-12.99-i*.98,.028,.032,.18);
+    }
+  }
+  box(scene,wood,0,-1.202,-15.09,1.78,.033,6.89);
+  const wash=box(scene,olive,1.56,-.65,-11.38,.90,.88,1.0);
+  addObstacle(wash.position.x,wash.position.z,1.07,1.13);
+  const basin=cushion(1.57,-.165,-11.37,.80,.13,.78,ivory);
+  cushion(1.57,basin.position.y+.064,-11.37,.61,.018,.53,steel);
+  pipe(scene,bronze,.029,[[1.88,-.18,-11.37],[1.88,.18,-11.37],[1.69,.22,-11.37],[1.66,.13,-11.37]]);
+  box(scene,wood,2.24,.49,-11.37,.07,.71,.72);
+  box(scene,glass,2.193,.49,-11.37,.017,.63,.65);
+
+  // Twin diesel banks form the aft passage. Exhaust flanges and cylinder heads repeat in pairs.
+  for (const side of [-1,1]) {
+    const x=side*1.46;
+    fixedBox(iron,x,-.82,9.91,1.33,.74,5.65);
+    box(scene,olive,x,-.42,9.91,1.13,.55,5.29);
+    cylinder(scene,iron,x+side*.21,.41,9.91,.159,5.07,'z');
+    for (let i=0;i<6;i++) {
+      const z=7.81+i*.81;
+      cylinder(scene,olive,x,-.06,z,.322,.47);
+      cylinder(scene,steel,x,.19,z,.34,.095);
+      cushion(x,.273,z,.59,.12,.53,olive);
+      for (const s of [-1,1]) cylinder(scene,bronze,x+s*.213,.24,z,.038,.11);
+      pipe(scene,copper,.030,[[x-side*.40,-.51,z],[x-side*.46,.15,z],[x-side*.22,.31,z],[x,.31,z]]);
+      cylinder(scene,steel,x+side*.21,.41,z,.185,.086,'z');
+    }
+    cylinder(scene,steel,x-side*.50,.01,9.91,.032,5.12,'z');
+    const engineTag=label(scene,x,.68,7.15,'DIESEL',.71,.15);
+    engineTag.rotation.y=Math.PI;
+  }
+  const aftHatch=cylinder(scene,iron,0,-.02,13.16,.91,.15,'z');
+  torus(scene,steel,0,-.02,aftHatch.position.z-.089,.88,.045);
+  const aftWheel=wheel(scene,0,0,12.97,.28,bronze);
+  aftWheel.rotation.y=Math.PI;
+
+  const ambient = new THREE.HemisphereLight(0xc9d2c7,0x534c39,1.19);
+  scene.add(ambient);
+  const statusLamp = new THREE.PointLight(0xed663c,4.7,4.9,2);
+  statusLamp.position.set(1.56,1.31,-5.28);
+  scene.add(statusLamp);
+  cylinder(scene,dark,1.56,1.31,-5.54,.151,.13,'z');
+  cylinder(scene,redLamp,1.56,1.31,-5.454,.105,.076,'z');
+  lightAt(.2,1.34,4.0,0xbeccc3,8,6.0);
+  // Only nearby fixtures cast local light. Emissive glass stays visible down the corridor.
+  const localLights = Array.from({length:5},()=>{
+    const light=new THREE.PointLight(0xffffff,0,8,2);
+    scene.add(light);
+    return light;
+  });
+  let lastLightX=Infinity, lastLightZ=Infinity;
+  function lightRoom(position) {
+    if (Math.abs(position.x-lastLightX)+Math.abs(position.z-lastLightZ)<.12) return;
+    lastLightX=position.x;
+    lastLightZ=position.z;
+    for (const fixture of fixtures) {
+      fixture.distance = (position.x-fixture.x)**2 + (position.z-fixture.z)**2;
+    }
+    fixtures.sort((a,b)=>a.distance-b.distance);
+    localLights.forEach((light,index)=>{
+      const fixture=fixtures[index];
+      light.position.set(fixture.x,fixture.y,fixture.z);
+      light.color.setHex(fixture.color);
+      light.intensity=fixture.power;
+      light.distance=fixture.range;
+    });
+  }
+
+  // The player moves a disc on the deck, sliding along bunks and hatch coamings.
+  const spawn=Object.freeze({x:-.32,y:.45,z:3.65});
+  const radius=.17;
+  const clear=(x,z)=>{
+    if (Math.abs(x)>2.10 || z < -18.38 || z > 12.68) return false;
+    return obstacles.every(rect=>{
+      const nearestX=THREE.MathUtils.clamp(x,rect.left,rect.right);
+      const nearestZ=THREE.MathUtils.clamp(z,rect.forward,rect.aft);
+      return (x-nearestX)**2+(z-nearestZ)**2 >= radius*radius;
+    });
+  };
+  function move(position, dx, dz) {
+    const steps=Math.max(1,Math.ceil(Math.hypot(dx,dz)/.10));
+    dx/=steps; dz/=steps;
+    for(let i=0;i<steps;i++){
+      if(clear(position.x+dx,position.z)) position.x+=dx;
+      if(clear(position.x,position.z+dz)) position.z+=dz;
+    }
+    lightRoom(position);
+    return position;
+  }
+  function location(position) {
+    if(position.z>5.48) return 'Diesel room';
+    if(position.z>=-5.65) return 'Control room';
+    if(position.z< -12.0) return 'Forward crew berths';
+    if(position.x< cabinSide && position.z< -6.44 && position.z> -10.97) return 'Captain’s quarters';
+    if(position.x> .91 && position.z< -6.7 && position.z> -9.84) return 'Radio room';
+    return 'Officers’ passage';
+  }
+
+  // Batch identical fixed objects into instances within short hull sections.
+  // Dynamic gauge needles are deliberately kept as scene nodes.
+  scene.updateMatrixWorld(true);
+  const batches = new Map();
+  function gather(object) {
+    if (object.userData.moving) return;
+    if (object.isMesh && (object.geometry===boxGeometry || object.geometry===cylinderGeometry || object.geometry===cushionGeometry)) {
+      const section=Math.floor(object.matrixWorld.elements[14]/5.8);
+      const key=section+'|'+object.geometry.uuid+'|'+object.material.uuid;
+      if(!batches.has(key)) batches.set(key,[]);
+      batches.get(key).push(object);
+    }
+    object.children.forEach(gather);
+  }
+  gather(scene);
+  for (const parts of batches.values()) {
+    if(parts.length<3) continue;
+    const batch=new THREE.InstancedMesh(parts[0].geometry,parts[0].material,parts.length);
+    parts.forEach((part,i)=>{
+      batch.setMatrixAt(i,part.matrixWorld);
+      part.removeFromParent();
+    });
+    batch.computeBoundingSphere();
+    scene.add(batch);
+  }
+
+  function update(state, time, position) {
     depthDial(state.depth);
     speedDial(state.speed);
     headingDial(state.heading);
     pressure(state.depth);
-    statusLamp.intensity = state.depth > 95 ? 11 + Math.sin(time * 12) * 6 : 8;
-    hatchWheel.rotation.z = -.13;
+    statusLamp.intensity = state.depth > 95 ? 6 + Math.sin(time * 12) * 3 : 4.7;
+    if (position) lightRoom(position);
   }
-
-  return { scene, update };
+  lightRoom(spawn);
+  return { scene, update, spawn, move, location };
 }

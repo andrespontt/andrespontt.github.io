@@ -20,7 +20,7 @@
         <div><h1>SUB <em>Night Watch</em></h1><p>NORTH ATLANTIC · 1943</p></div>
       </div>
       <nav class="views" aria-label="View">
-        <button data-view="room" aria-pressed="true"><kbd>1</kbd> Control room</button>
+        <button data-view="room" aria-pressed="true"><kbd>1</kbd> Below decks</button>
         <button data-view="scope" aria-pressed="false"><kbd>2</kbd> Periscope</button>
         <button data-view="sea" aria-pressed="false"><kbd>3</kbd> Exterior</button>
       </nav>
@@ -30,17 +30,18 @@
       </div>
     </header>
 
-    <aside class="orders" aria-label="Patrol objective">
-      <div class="order-label"><i></i> <span id="phase">CONTACT 1 / 3</span></div>
+    <details class="orders" aria-label="Patrol objective">
+      <summary class="order-label"><i></i> PATROL ORDERS <span id="phase">CONTACT 1 / 3</span></summary>
       <h2 id="objective">Find the drifting lifeboat</h2>
       <p id="instruction">Match heading to bearing. Dive to 25–65 m and listen within 65 m at 10 kt or less.</p>
       <div class="fix"><span><b id="bearing">013°</b> BEARING</span><span><b id="distance">205 m</b> RANGE</span></div>
-    </aside>
+    </details>
 
     <div class="station">
       <span id="station-name">CONTROL ROOM</span>
-      <span id="station-hint">Drag to look around</span>
+      <span id="station-hint">WASD to walk · Drag to look</span>
     </div>
+    <div id="walk-stick" aria-label="Drag to walk below decks"><span></span></div>
 
     <div class="chart" aria-label="Relative navigation chart">
       <div><span>PATROL CHART</span><span>N ↑</span></div>
@@ -56,11 +57,11 @@
 
     <section class="helm" aria-label="Submarine controls">
       <div class="instrument">
-        <div class="instrument-label">HEADING</div>
+        <div class="instrument-label">HEADING <small id="heading-order">SET 000°</small></div>
         <div class="adjust">
-          <button data-action="left" aria-label="Turn to port"><span>‹</span><kbd>A</kbd></button>
+          <button data-action="left" aria-label="Turn to port"><span>‹</span><kbd>←</kbd></button>
           <output id="heading">000°</output>
-          <button data-action="right" aria-label="Turn to starboard"><span>›</span><kbd>D</kbd></button>
+          <button data-action="right" aria-label="Turn to starboard"><span>›</span><kbd>→</kbd></button>
         </div>
       </div>
       <div class="instrument">
@@ -74,9 +75,9 @@
       <div class="instrument">
         <div class="instrument-label">SPEED <small id="speed-order">STOP</small></div>
         <div class="adjust">
-          <button data-action="slower" aria-label="Reduce throttle"><span>−</span><kbd>S</kbd></button>
+          <button data-action="slower" aria-label="Reduce throttle"><span>−</span><kbd>↓</kbd></button>
           <output id="speed">0.0 <small>kt</small></output>
-          <button data-action="faster" aria-label="Increase throttle"><span>+</span><kbd>W</kbd></button>
+          <button data-action="faster" aria-label="Increase throttle"><span>+</span><kbd>↑</kbd></button>
         </div>
       </div>
       <button class="listen" id="listen"><span id="listen-label">Listen</span><kbd>Space</kbd></button>
@@ -88,12 +89,20 @@
       <h2 id="brief-title">Patrol orders</h2>
       <p id="brief-copy">A freighter went down in the storm. Use your hydrophones to identify three signals, then surface beside the survivors and bring them aboard.</p>
       <ul id="brief-controls">
-        <li><b>A / D</b> steer. Match your heading to the contact bearing.</li>
+        <li><b>WASD</b> walks below decks. Drag or use <b>J / L</b> to turn. On touchscreens, walk with the thumb pad and swipe the scene to look.</li>
+        <li>The <b>captain’s quarters</b> are through the forward control-room hatch, on the port side.</li>
+        <li><b>← / →</b> set the course. The boat turns once it gathers speed.</li>
         <li><b>Q / E</b> change ordered depth. Listen at 25–65 m.</li>
-        <li><b>W / S</b> adjust throttle. Listen at 10 kt or less.</li>
+        <li><b>↑ / ↓</b> adjust throttle. Listen at 10 kt or less.</li>
         <li><b>Space</b> listens within 65 m. For pickup, surface within 45 m and slow to 4 kt or less.</li>
-        <li><b>1 / 2 / 3</b> change views. Drag to look or pan the scope, which clears the water at 12 m or less.</li>
+        <li><b>1 / 2 / 3</b> change views. Drag to pan the scope. Near periscope depth, wave crests can wash over the lens.</li>
       </ul>
+      <details class="sources" id="model-sources">
+        <summary>Boat models and references</summary>
+        <p>The simulated hull follows the <a href="https://uboat.net/types/viic.htm" target="_blank" rel="noopener">Type VIIC dimensions</a> of 67.1 m in length and 6.2 m in beam.</p>
+        <p>The walkable compartments are a reconstruction based on the <a href="https://www.uboatarchive.net/Manual/Manual.htm" target="_blank" rel="noopener">Type VIIC manual</a> and the <a href="https://uboat.net/gallery/U995A/photo/3" target="_blank" rel="noopener">captain’s berth aboard U-995</a>.</p>
+        <p><a href="https://sketchfab.com/3d-models/german-u-94-submarine-interior-and-exterior-3c9599df45ff44738aa3ff5b116bf38a" target="_blank" rel="noopener">Explore the U-94 interior and exterior model</a> by sergiosuarez2515, or <a href="https://deutscher-marinebund.de/u995-tour/" target="_blank" rel="noopener">tour the preserved U-995</a> with Deutscher Marinebund.</p>
+      </details>
       <button id="brief-close" autofocus>Return to helm</button>
     </dialog>
   </main>
