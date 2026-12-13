@@ -458,9 +458,9 @@ export function buildInterior() {
   }
   openHatch(-5.65,'CAPTAIN  /  FORWARD','CONTROL ROOM');
   openHatch(5.48,'CONTROL ROOM','DIESEL ROOM');
-  cylinder(scene, platePaint, 0,.12,-18.70,2.69,.16,'z');
+
   cylinder(scene, platePaint, 0,.12,13.32,2.69,.16,'z');
-  label(scene,0,1.26,-18.60,'FORWARD BERTHING',1.49,.20);
+
 
   // Upper trunks, ladder and flanged pipe banks keep the control room densely fitted.
   cylinder(scene,olive,-1.31,2.15,-2.56,.145,29.4,'z');
@@ -480,7 +480,7 @@ export function buildInterior() {
     cylinder(scene,bronze,x,-.14,-4.07,.082,.12);
   }
   for (const z of [-3.28,-.35,3.55]) cageLight(-.20,2.46,z,0xffddaa,19,8);
-  for (const z of [-15.25,-11.56,-7.16,8.48,11.42]) cageLight(.23,2.26,z,0xe1dfbd,17,8);
+  for (const z of [-11.56,-7.16,8.48,11.42]) cageLight(.23,2.26,z,0xe1dfbd,17,8);
   lightAt(-1.53,.24,-.65,0xffd6a0,3.4,3.2);
   scene.remove(tableLight);
 
@@ -611,7 +611,6 @@ export function buildInterior() {
     for (const offset of [-.34,-.17,.17,.34]) cylinder(radio,dark,x+offset,-.17,.348,.043,.06,'z');
     for (let i=0;i<6;i++) box(radio,dark,x-.18+i*.072,.275,.00,.036,.012,.34);
   }
-  label(radio,0,.52,.15,'FUNKRAUM',1.00,.17);
   for (const x of [-.15,.16]) cylinder(radio,bronze,x,-.62,.28,.022, .20,'z');
   box(radio,dark,.79,-.39,.39,.23,.06,.19);
   box(radio,bronze,.79,-.34,.40,.04,.037,.18);
@@ -620,25 +619,271 @@ export function buildInterior() {
   for (const x of [-1.30,-1.082]) cylinder(radio,rubber,x,.26,.24,.058,.074,'x');
   cageLight(1.50,1.33,-8.08,0xcddcdd,5.4,4.6);
 
-  // Fore berthing racks flank a traversable center passage.
-  for (const x of [-1.53,1.53]) {
-    fixedBox(olive,x,-1.00,-15.21,1.02,.40,4.98);
-    for (const z of [-13.94,-16.34]) {
-      for (const y of [-.59,.33]) {
-        berth(x,y,z,x>0?fabric:navy);
-        const edge=x-Math.sign(x)*.422;
-        cylinder(scene,steel,edge,y-.09,z,.027,2.16,'z');
-        cylinder(scene,steel,edge,y+.17,z+.53,.019,.82,'z');
-        for (const end of [-.92,.92]) cylinder(scene,iron,edge,y+.12,z+end,.021,.36);
-      }
-      for (const end of [-1.10,1.10]) cylinder(scene,iron,x+Math.sign(x)*.38,-.03,z+end,.034,2.44);
-    }
-    for (let i=0; i<5; i++) {
-      box(scene,olive,x,.99,-12.99-i*.98,.78,.70,.92);
-      box(scene,dark,x-Math.sign(x)*.40,.9,-12.99-i*.98,.028,.032,.18);
+  // Enamel-lined living spaces, with a lowered deckhead and a clear passage
+  // between the serving counter and the mess benches.
+  const enamel = surface(2, 2, '#a59c8e');
+  const green = new THREE.MeshStandardMaterial({color:0x263e2d, roughness:.59});
+  const trimMetal = new THREE.MeshStandardMaterial({color:0x969590,metalness:.42,roughness:.42});
+  const china = new THREE.MeshStandardMaterial({color:0xe1dccc,roughness:.32});
+  const coffee = new THREE.MeshStandardMaterial({color:0x291810,roughness:.23});
+  const dialGlow = new THREE.MeshBasicMaterial({color:0xffbc62});
+  const deck = surface(6,15,'#475c41');
+  const shadeTexture = art(128,128,ctx=>{
+    const fade=ctx.createRadialGradient(64,64,0,64,64,64);
+    fade.addColorStop(0,'rgba(0,0,0,.82)');
+    fade.addColorStop(.55,'rgba(0,0,0,.45)');
+    fade.addColorStop(1,'rgba(0,0,0,0)');
+    ctx.fillStyle=fade;
+    ctx.fillRect(0,0,128,128);
+  });
+  const shadeMaterial = new THREE.MeshBasicMaterial({map:shadeTexture, transparent:true,depthWrite:false});
+  const shadePlane = new THREE.PlaneGeometry(1,1);
+  function contactShadow(x,y,z,w,d) {
+    const shadow=mesh(scene,shadePlane,shadeMaterial,x,y,z);
+    shadow.rotation.x=-Math.PI/2;
+    shadow.scale.set(w,d,1);
+  }
+  function band(x,y,z,r,material=navy) {
+    const ring=torus(scene,material,x,y,z,r,.003);
+    ring.rotation.x=Math.PI/2;
+  }
+  function placeSetting(x,y,z) {
+    contactShadow(x,y+.002,z,.46,.39);
+    cylinder(scene,china,x,y+.015,z,.129,.019);
+    band(x,y+.026,z,.117);
+    band(x,y+.026,z,.081,ivory);
+    const mx=x-.12, mz=z+.215;
+    cylinder(scene,china,mx,y+.013,mz,.081,.014);
+    band(mx,y+.021,mz,.074);
+    cylinder(scene,china,mx,y+.077,mz,.054,.116);
+    cylinder(scene,coffee,mx,y+.136,mz,.049,.002);
+    band(mx,y+.119,mz,.054);
+    torus(scene,china,mx+.052,y+.081,mz,.035,.009);
+    for (const offset of [-.16,.16]) {
+      box(scene,trimMetal,x+offset,y+.012,z,.012,.012,.19);
+      if(offset>0) box(scene,trimMetal,x+offset,y+.015,z-.06,.026,.012,.10);
+      else for(let i=-1;i<=1;i++) box(scene,trimMetal,x+offset+i*.008,y+.014,z-.098,.004,.006,.062);
     }
   }
-  box(scene,wood,0,-1.202,-15.09,1.78,.033,6.89);
+
+  box(scene,deck,0,-1.20,-20.46,4.76,.07,17.96);
+  box(scene,enamel,0,1.38,-20.46,4.78,.13,17.96);
+  for(const side of [-1,1]) {
+    box(scene,enamel,side*2.33,-.20,-20.46,.12,2.16,17.96);
+    box(scene,enamel,side*2.06,1.045,-20.46,.77,.105,17.96).rotation.z=-side*.78;
+    for(let j=0;j<5;j++) cylinder(scene,steel,side*(1.56-j*.045),1.229,-20.46,.018,17.96,'z');
+    for(let z=-12;z>-29;z-=1.48) {
+      box(scene,iron,side*2.255,-.19,z,.032,1.97,.028);
+      box(scene,steel,side*2.047,1.014,z,.78,.048,.046).rotation.z=-side*.78;
+      box(scene,steel,side*1.48,1.226,z,.31,.04,.047);
+    }
+    cylinder(scene,enamel,side*.73,1.14,-20.46,.112,17.96,'z');
+    for(let z=-12.1;z>-29;z-=1.92) cylinder(scene,steel,side*.73,1.14,z,.129,.035,'z');
+  }
+  for(let z=-12.45;z>-29;z-=2.48) {
+    cylinder(scene,iron,-.26,1.227,z,.032,.18);
+    mesh(scene,new THREE.CylinderGeometry(.065,.174,.107,24),iron,-.26,1.121,z);
+    cylinder(scene,lamp,-.26,1.064,z,.138,.013);
+    lightAt(-.26,.94,z,0xffebc8,5.2,4.85);
+  }
+  function partition(z) {
+    for(const side of [-1,1]) {
+      const width = side<0 ? 1.38 : 2.02;
+      fixedBox(enamel,side*(2.32-width/2),.04,z,width,2.54,.10);
+      box(scene,steel,-.32+side*.62,-.10,z,.044,2.14,.14);
+    }
+    box(scene,enamel,0,1.13,z,4.58,.36,.115);
+    box(scene,steel,-.32,.95,z,1.27,.042,.14);
+    for(let i=0;i<7;i++) cylinder(scene,green,-.888+i*.018,-.093,z+.069+(i%2)*.021,.029,2.09);
+  }
+  partition(-18.65);
+  partition(-24.28);
+  for (const z of [-13.29,-16.69]) {
+    for(const dz of [-.83,0,.83]) {
+      box(scene,steel,2.246,.053,z+dz,.041,.741,.73);
+      box(scene,enamel,2.219,.053,z+dz,.028,.692,.682);
+      cylinder(scene,iron,2.18,.052,z+dz+.224,.043,.046,'x');
+      for(let i=0;i<3;i++) box(scene,dark,2.195,.245-i*.035,z+dz,.019,.012,.252);
+    }
+    box(scene,olive,2.146,.79,z,.185,.247,.423);
+    for(let j=0;j<3;j++) {
+      const axis=z+(j-1)*.052;
+      pipe(scene,steel,.014,[[2.237,.45,axis],[2.206,.779,axis],[1.961,1.042,axis],[1.69,1.215,axis]]);
+    }
+    for(const edge of [.39,1.91]) {
+      fixedBox(iron,edge,-.96,z,.41,.40,2.08);
+      cushion(edge,-.72,z,.45,.124,2.09,green);
+      contactShadow(edge,-1.16,z,.99,2.96);
+    }
+    const x=1.15;
+    fixedBox(trimMetal,x,-.421,z,1.006,.08,2.13);
+    box(scene,green,x,-.374,z,.966,.02,2.09);
+    for(const offset of [-.75,.75]) {
+      cylinder(scene,steel,x,-.805,z+offset,.053,.728);
+      cylinder(scene,iron,x,-1.145,z+offset,.155,.035);
+    }
+    contactShadow(x,-1.159,z,2.85,3.34);
+    for(const offset of [-.72,.33]) placeSetting(.94,-.362,z+offset);
+    if(z < -15) {
+      for(let i=0;i<8;i++) for(let j=0;j<8;j++)
+        box(scene,(i+j)%2 ? red : rubber,1.37+i*.045,-.358,z-.74+j*.045,.045,.012,.045);
+    } else placeSetting(1.37,-.362,z-.16);
+    lightAt(1.32,.88,z,0xffedcf,3.1,4.2);
+  }
+  // Duty roster, pinned snapshots, junction boxes and the mess speaker.
+  box(scene,wood,1.22,.36,-18.56,1.27,.79,.058);
+  box(scene,bronze,1.22,.36,-18.522,1.19,.71,.027);
+  const roster=art(384,384,(ctx,w,h)=>{
+    ctx.fillStyle='#d2c5a7';ctx.fillRect(0,0,w,h);
+    ctx.fillStyle='#352f25';ctx.font='bold 27px monospace';ctx.fillText('WATCH BILL',24,40);
+    const random=seeded(95);
+    for(let row=0;row<23;row++) for(let col=0;col<4;col++)
+      ctx.fillRect(23+col*87,61+row*13,24+random()*51,3);
+  });
+  mesh(scene,new THREE.PlaneGeometry(.40,.53),new THREE.MeshStandardMaterial({map:roster}),1.28,.394,-18.502);
+  for(const [x,y] of [[.81,.48],[.89,.19],[1.65,.30]]) {
+    box(scene,china,x,y,-18.494,.286,.214,.009);
+    mesh(scene,new THREE.PlaneGeometry(.26,.185),printMaterial,x,y,-18.487);
+    cylinder(scene,red,x,y+.099,-18.476,.012,.009,'z');
+  }
+  for(const x of [.62,1.04,1.57]) {
+    box(scene,olive,x,.936,-18.50,.33,.224,.145);
+    for(let j=0;j<6;j++) box(scene,dark,x-.079+j*.031,.936,-18.422,.012,.137,.013);
+    cylinder(scene,steel,x,1.164,-18.542,.022,.233);
+  }
+
+  // Open galley beside the mess. The aft gap gives access behind the counter.
+  for(const x of [-1.97,-.99]) {
+    const len=x<-1.5 ? 6.43 : 4.41;
+    const center=x<-1.5 ? -15.13 : -16.13;
+    fixedBox(olive,x,-.79,center,.508,.759,len);
+    box(scene,trimMetal,x,-.39,center,.576,.073,len+.042);
+    contactShadow(x,-1.159,center,1.12,len*1.35);
+    for(let z=center-len/2+.32;z<center+len/2;z+=.64) {
+      const front=x+.262;
+      box(scene,steel,front,-.802,z,.021,.69,.596);
+      box(scene,enamel,front+.016,-.806,z,.021,.648,.557);
+      cylinder(scene,iron,front+.045,-.581,z,.014,.205,'z');
+    }
+  }
+  for(const y of [.06,.376,.69]) {
+    box(scene,iron,-2.05,y,-16.76,.39,.034,2.82);
+    for(let i=0;i<6;i++) {
+      const z=-17.86+i*.44;
+      for(let j=0;j<4+i%3;j++) cylinder(scene,china,-2.025,y+.031+j*.026,z,.145,.02);
+    }
+  }
+  for(const z of [-18.12,-16.59,-15.36]) cylinder(scene,steel,-1.868,.363,z,.018,.94);
+  for(const z of [-14.88,-14.48,-14.08,-13.68]) {
+    cylinder(scene,dark,-1.92,-.341,z,.148,.025);
+    band(-1.92,-.32,z,.119,steel);
+  }
+  box(scene,steel,-1.939,.734,-14.25,.60,.246,1.84);
+  cylinder(scene,enamel,-1.95,1.00,-14.25,.139,.45);
+  cylinder(scene,trimMetal,-1.91,-.205,-14.47,.168,.256);
+  cylinder(scene,iron,-1.91,-.057,-14.47,.179,.047);
+  cylinder(scene,rubber,-1.91,-.005,-14.47,.041,.066);
+  for (const z of [-16.32,-13.08]) cageLight(-1.38,.924,z,0xffe6c3,4.2,3.6);
+  const urnZ=-14.39;
+  cylinder(scene,trimMetal,-1.01,.028,urnZ,.215,.63);
+  cushion(-1.01,.341,urnZ,.43,.193,.43,trimMetal);
+  for(const y of [-.258,.283]) band(-1.01,y,urnZ,.212,iron);
+  cylinder(scene,bronze,-.762,-.147,urnZ,.031,.142,'x');
+  cylinder(scene,steel,-.701,-.181,urnZ,.026,.103);
+  for(const x of [-1.13,-.90]) cylinder(scene,iron,x,-.306,urnZ,.023,.113);
+  // Mixer, bowl, and a row of hanging utensils.
+  box(scene,steel,-1.088,-.061,-15.29,.159,.577,.198);
+  cushion(-.992,.232,-15.29,.47,.217,.27,trimMetal);
+  cylinder(scene,steel,-.887,.054,-15.29,.021,.29);
+  mesh(scene,new THREE.CylinderGeometry(.157,.079,.195,24),trimMetal,-.908,-.209,-15.29);
+  cylinder(scene,iron,-.908,-.109,-15.29,.139,.009);
+  cylinder(scene,steel,-1.012,.731,-16.36,.018,2.90,'z');
+  for(let i=0;i<7;i++) {
+    const z=-17.61+i*.248;
+    cylinder(scene,steel,-1.01,.579,z,.012,.30);
+    cushion(-1.01,.408,z,.047,.124,.087,trimMetal);
+  }
+  // The radio alcove has its own ceiling, dividers and illuminated receiver rack.
+  for(const z of [-6.57,-9.65]) fixedBox(enamel,1.46,-.06,z,1.57,2.276,.081);
+  box(scene,enamel,1.46,1.11,-8.11,1.65,.088,3.15);
+  for(const x of [-.74,.41]) {
+    box(radio,dark,x,.671,.04,1.074,.594,.52);
+    for(let row=0;row<2;row++) {
+      const y=.528+row*.277;
+      box(radio,dark,x,y,.307,1.01,.25,.022);
+      for(const sign of [-1,1]) {
+        for(const top of [-1,1]) cylinder(radio,steel,x+sign*.473,y+top*.093,.326,.011,.012,'z');
+        cylinder(radio,steel,x+sign*.431,y,.348,.009,.17);
+      }
+      box(radio,dialGlow,x-.27,y,.325,.26,.076,.012);
+      for(let j=0;j<9;j++) box(radio,dark,x-.372+j*.025,y,.335,.006,.048,.01);
+      for(let j=0;j<4;j++) {
+        const knob=x-.038+j*.136;
+        cylinder(radio,j===0?bronze:rubber,knob,y,.35,.045,.075,'z');
+        box(radio,ivory,knob,y+.027,.39,.005,.025,.006);
+        box(radio,ivory,knob,y-.079,.324,.067,.013,.004);
+      }
+    }
+    for(const offset of [-.39,.39]) {
+      for(let j=0;j<6;j++) box(radio,rubber,x+offset,.142-j*.024,.326,.119,.011,.013);
+    }
+    gauge(radio,x,.207,.31,.077,'V',30)(18);
+    for(const offset of [-.34,-.17,.17,.34]) {
+      torus(radio,bronze,x+offset,-.17,.349,.061,.005);
+      box(radio,ivory,x+offset,-.15,.381,.005,.024,.009);
+    }
+  }
+  box(radio,dark,-.35,-.388,.512,.52,.07,.296);
+  cylinder(radio,rubber,-.35,-.317,.418,.055,.513,'x');
+  box(radio,china,-.35,-.245,.395,.386,.155,.009).rotation.x=-.21;
+  for(let row=0;row<4;row++) for(let k=0;k<10;k++) {
+    const x=-.558+k*.044+(row%2)*.012;
+    cylinder(radio,ivory,x,-.341,.49+row*.044,.017,.018);
+  }
+  for(let i=0;i<5;i++) cylinder(radio,steel,.01,1.003-i*.026,.252,.011,2.87,'x');
+  // Three-high pipe-framed berths hung from diagonal stays.
+  for(const side of [-1,1]) {
+    for(const z of [-20.05,-22.64]) {
+      const x=side*1.25;
+      fixedBox(olive,x,-1.077,z,1.25,.17,2.33);
+      for(const y of [-.877,-.211,.455]) {
+        box(scene,trimMetal,x,y-.067,z,1.25,.07,2.31);
+        cushion(x,y+.018,z,1.21,.135,2.25,green);
+        cushion(x,y+.117,z-.827,1.017,.106,.408,linen);
+        cylinder(scene,steel,side*.621,y+.04,z,.025,2.315,'z');
+        for(const end of [-1.08,1.08]) {
+          const stay=cylinder(scene,steel,side*.82,y+.329,z+end,.011,.741);
+          stay.rotation.z=-side*.58;
+          for(let n=0;n<11;n++) {
+            const link=box(scene,trimMetal,side*(.626+n*.039),y+.04+n*.059,z+end,.018,.036,.035);
+            link.rotation.z=-side*.58;
+          }
+        }
+      }
+      for(const end of [-1.14,1.14]) cylinder(scene,steel,side*1.832,.026,z+end,.035,2.43);
+      contactShadow(x,-1.158,z,2.18,3.3);
+    }
+  }
+  // Forward storage compartment with a grated walkway and service lockers.
+  for(const side of [-1,1]) {
+    for(const z of [-25.39,-27.09,-28.61]) {
+      fixedBox(olive,side*1.55,-.145,z,1.28,1.99,1.423);
+      for(let j=0;j<2;j++) {
+        const center=z-.352+j*.704;
+        box(scene,enamel,side*.897,-.15,center,.041,1.875,.667);
+        cylinder(scene,bronze,side*.847,-.066,center,.036,.091,'x');
+        for(let i=0;i<6;i++) box(scene,iron,side*.866,.61-i*.046,center,.022,.021,.363);
+      }
+    }
+    for(let i=0;i<4;i++) cylinder(scene,i%2 ? bronze : copper,side*(.80+i*.097),.951,-26.85,.041,4.89,'z');
+  }
+  box(scene,dark,0,-1.153,-26.85,1.26,.022,4.95);
+  for(let j=0;j<76;j++) box(scene,steel,0,-1.134,-24.49-j*.064,1.22,.018,.019);
+  for(let i=-5;i<=5;i++) box(scene,steel,i*.115,-1.122,-26.85,.019,.017,4.86);
+  box(scene,enamel,0,.01,-29.36,4.69,2.54,.12);
+  cylinder(scene,iron,0,-.062,-29.23,.82,.119,'z');
+  torus(scene,bronze,0,-.062,-29.14,.748,.033);
+  wheel(scene,0,-.07,-29.044,.229,steel);
   const wash=box(scene,olive,1.56,-.65,-11.38,.90,.88,1.0);
   addObstacle(wash.position.x,wash.position.z,1.07,1.13);
   const basin=cushion(1.57,-.165,-11.37,.80,.13,.78,ivory);
@@ -707,7 +952,7 @@ export function buildInterior() {
   const spawn=Object.freeze({x:-.32,y:.45,z:3.65});
   const radius=.17;
   const clear=(x,z)=>{
-    if (Math.abs(x)>2.10 || z < -18.38 || z > 12.68) return false;
+    if (Math.abs(x)>2.10 || z < -28.77 || z > 12.68) return false;
     return obstacles.every(rect=>{
       const nearestX=THREE.MathUtils.clamp(x,rect.left,rect.right);
       const nearestZ=THREE.MathUtils.clamp(z,rect.forward,rect.aft);
@@ -727,9 +972,11 @@ export function buildInterior() {
   function location(position) {
     if(position.z>5.48) return 'Diesel room';
     if(position.z>=-5.65) return 'Control room';
-    if(position.z< -12.0) return 'Forward crew berths';
+    if(position.z < -24.28) return 'Forward stores';
+    if(position.z < -18.65) return 'Crew quarters';
+    if(position.z < -11.52) return position.x < -.72 ? 'Galley' : 'Crew mess';
     if(position.x< cabinSide && position.z< -6.44 && position.z> -10.97) return 'Captain’s quarters';
-    if(position.x> .91 && position.z< -6.7 && position.z> -9.84) return 'Radio room';
+    if(position.x> .41 && position.z< -6.7 && position.z> -9.65) return 'Radio room';
     return 'Officers’ passage';
   }
 

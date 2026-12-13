@@ -452,7 +452,7 @@ const keyActions = {
 const walkCodes = new Set(['KeyW','KeyA','KeyS','KeyD','KeyJ','KeyL']);
 const keyViews = { Digit1:'room', Digit2:'scope', Digit3:'sea' };
 window.addEventListener('keydown', event => {
-  if (event.altKey || event.ctrlKey || event.metaKey || ui.brief.open) return;
+  if (event.altKey || event.ctrlKey || event.metaKey || ui.brief.open || event.target === $('#compartments')) return;
   if (view === 'room' && walkCodes.has(event.code)) {
     event.preventDefault();
     walkKeys.add(event.code);
@@ -509,6 +509,28 @@ stick.addEventListener('pointermove', event => { if (event.pointerId === stickPo
 for (const type of ['lostpointercapture','pointerup','pointercancel']) {
   stick.addEventListener(type, event => { if (event.pointerId === stickPointer) resetStick(); });
 }
+
+const compartments = {
+  control: [interior.spawn.x, interior.spawn.z, 0, .045],
+  captain: [-.99,-7.86,-.14,.27],
+  radio: [.48,-9.31,2.41,.26],
+  mess: [-.32,-11.95,.31,.16],
+  galley: [-1.48,-12.76,.035,.14],
+  bunks: [0,-19.02,0,.095],
+  stores: [0,-24.79,0,.08],
+  diesels: [0,6.03,Math.PI,.12]
+};
+$('#compartments').addEventListener('change', event => {
+  const target = compartments[event.target.value];
+  if (!target) return;
+  clearControls();
+  const [x,z,yaw,pitch] = target;
+  walker.set(x,interior.spawn.y,z);
+  angles.room = {yaw,pitch};
+  event.target.value = '';
+  event.target.blur();
+  display();
+});
 
 for (const button of document.querySelectorAll('.views button')) {
   button.addEventListener('click', () => switchView(button.dataset.view));

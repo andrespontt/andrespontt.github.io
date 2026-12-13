@@ -75,6 +75,12 @@ kbd { font: 10px var(--mono); color: var(--muted) }
 .station, .condition, .message { position: absolute; z-index: 1; text-shadow: 0 2px 4px #000, 0 0 8px #000 }
 .station { left: clamp(15px, 3.4vw, 56px); bottom: 130px; display: grid; gap: 5px; color: var(--brass) }
 #station-hint { font: 12px system-ui, sans-serif; color: var(--paper); letter-spacing: 0 }
+#compartments { background: var(--panel); color: var(--paper); border: 1px solid var(--line); border-radius: 3px; font: 12px system-ui, sans-serif; padding: 7px; width: 166px; margin-bottom: 4px }
+#watch:not([data-view="room"]) #compartments { display: none }
+@media (max-height: 530px) {
+  #watch[data-view="room"] .station { left: auto; right: 12px; bottom: 107px }
+  #watch[data-view="room"] .chart { display: none }
+}
 .chart { position: absolute; z-index: 1; right: clamp(15px, 3.4vw, 56px); bottom: 130px; width: 196px; padding: 9px 9px 4px; border-radius: 3px }
 .chart > div { display: flex; justify-content: space-between; color: var(--muted); letter-spacing: .08em }
 .chart canvas { display: block; width: 100%; height: auto }
