@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#7d3327">
+  <meta name="description" content="Walk through a family house and its garden in the browser.">
+  <meta name="robots" content="noindex">
+  <title>Casa Mamá</title>
+  <link rel="icon" href="/assets/icons/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./casa-mama/style.css?v=1">
+  <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","three/addons/":"./vendor/three-addons/"}}</script>
+</head>
+<body>
+  <div id="scene" role="img" aria-label="Three-dimensional view of the house and garden"></div>
+  <div id="stick" aria-hidden="true"><i></i></div>
+  <nav id="bar" hidden>
+    <select id="places" aria-label="Go to a place"><option value="">Go to…</option></select>
+    <button id="time" type="button">Switch to evening</button>
+  </nav>
+  <main id="intro">
+    <h1>Casa Mamá</h1>
+    <p>Walk in from the lane, through the house, and out to the garden.</p>
+    <dl class="desk"><div><dt>W A S D</dt><dd>walk</dd></div><div><dt>Mouse</dt><dd>look around</dd></div><div><dt>Shift</dt><dd>walk faster</dd></div><div><dt>Esc</dt><dd>free the cursor</dd></div></dl>
+    <dl class="hand"><div><dt>Left thumb</dt><dd>walk</dd></div><div><dt>Right thumb</dt><dd>look around</dd></div></dl>
+    <button id="start" type="button" disabled>Loading</button>
+    <p id="status" role="status"></p>
+  </main>
+  <script type="module" src="./casa-mama/main.js?v=1"></script>
+</body>
+</html>
